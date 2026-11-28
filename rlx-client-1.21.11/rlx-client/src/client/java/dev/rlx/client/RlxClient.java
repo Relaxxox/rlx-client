@@ -1,0 +1,49 @@
+package dev.rlx.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.rlx.client.hud.RlxHud;
+import dev.rlx.client.screen.RlxMenuScreen;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.resources.Identifier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class RlxClient implements ClientModInitializer {
+	public static final String MOD_ID = "rlxclient";
+	public static final Logger LOGGER = LoggerFactory.getLogger("RLX Client");
+
+	/** Akzentfarbe des Clients (ARGB). */
+	public static final int ACCENT = 0xFF7C5CFF;
+
+	public static Identifier id(String path) {
+		return Identifier.fromNamespaceAndPath(MOD_ID, path);
+	}
+
+	private static KeyMapping openMenuKey;
+
+	@Override
+	public void onInitializeClient() {
+		RlxConfig.load();
+
+		KeyMapping.Category category = KeyMapping.Category.register(id("main"));
+		openMenuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+				"key.rlxclient.open_menu",
+				InputConstants.Type.KEYSYM,
+				InputConstants.KEY_RSHIFT,
+				category
+		));
+
+		RlxHud.register();
+
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			while (openMenuKey.consumeClick()) {
+				client.setScreen(new RlxMenuScreen(client.screen));
+			}
+		});
+
+		LOGGER.info("RLX Client geladen");
+	}
+}
