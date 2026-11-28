@@ -1,0 +1,33 @@
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rlx-client-1.21.11/rlx-client
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: current
+
+      - name: Build
+        run: gradle build --no-daemon
+
+      - name: Jar hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: rlx-client-jar
+          path: |
+            rlx-client-1.21.11/rlx-client/build/libs/*.jar
+            !rlx-client-1.21.11/rlx-client/build/libs/*-sources.jar
