@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="de">
+<head>
+	<meta charset="utf-8">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data: https://cdn.modrinth.com">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>RLX Launcher</title>
+	<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+	<aside class="side">
+		<div class="brand"><span class="dot"></span>RLX</div>
+
+		<nav>
+			<button class="nav active" data-view="play">Spielen</button>
+			<button class="nav" data-view="packs">Modpacks</button>
+		</nav>
+
+		<div class="side-bottom">
+			<div class="account" id="account">Nicht angemeldet</div>
+			<div class="links">
+				<button id="folder" class="ghost">Ordner</button>
+				<button id="log" class="ghost">Log</button>
+			</div>
+		</div>
+	</aside>
+
+	<div class="glow"></div>
+
+	<section class="view active" id="view-play">
+		<p class="eyebrow">Minecraft Java · Fabric</p>
+		<h1>RLX Client</h1>
+		<p class="sub">Version 1.21.11 &middot; sauberes HUD &middot; Armor-HUD &middot; RLX Options</p>
+
+		<div class="row">
+			<label class="field">
+				Modpack
+				<select id="profile-play"></select>
+			</label>
+			<label class="field">
+				Arbeitsspeicher
+				<select id="ram">
+					<option value="2">2 GB</option>
+					<option value="3" selected>3 GB</option>
+					<option value="4">4 GB</option>
+					<option value="5">5 GB</option>
+					<option value="6">6 GB</option>
+					<option value="8">8 GB</option>
+				</select>
+			</label>
+		</div>
+
+		<button id="play" class="play">Spielen</button>
+
+		<div class="progress" id="bar"><div class="fill" id="fill"></div></div>
+		<p class="status" id="status">Bereit</p>
+	</section>
+
+	<section class="view" id="view-packs">
+		<div class="packs-head">
+			<h2>Modpacks</h2>
+			<div class="row">
+				<select id="profile-packs"></select>
+				<button id="delete-pack" class="ghost">Löschen</button>
+			</div>
+		</div>
+
+		<div class="row new-pack">
+			<input id="new-name" type="text" maxlength="40" placeholder="Neues Modpack, z. B. PvP">
+			<button id="create-pack" class="solid">Erstellen</button>
+		</div>
+
+		<div class="columns">
+			<div class="col">
+				<h3>Installierte Mods</h3>
+				<div class="list" id="installed"></div>
+				<p class="hint">Fabric API und die RLX-Mod sind in jedem Modpack automatisch dabei.</p>
+			</div>
+
+			<div class="col">
+				<h3>Mods von Modrinth</h3>
+				<div class="row">
+					<input id="search" type="text" placeholder="Mods auf Modrinth suchen …">
+					<select id="sort">
+						<option value="downloads">Beliebt</option>
+						<option value="relevance">Relevanz</option>
+						<option value="newest">Neueste</option>
+						<option value="updated">Aktualisiert</option>
+					</select>
+					<button id="search-btn" class="solid">Suchen</button>
+				</div>
+				<div class="list" id="results"></div>
+			</div>
+		</div>
+
+		<p class="status" id="packs-status"></p>
+	</section>
+
+	<script src="renderer.js"></script>
+</body>
+</html>
