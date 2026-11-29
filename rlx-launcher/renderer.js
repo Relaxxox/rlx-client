@@ -602,10 +602,6 @@ $("acc-chip").addEventListener("click", () => {
 menu.addEventListener("click", (e) => {
 	const act = e.target.dataset && e.target.dataset.act;
 	if (act === "switch") doLogin(() => window.rlx.switchAccount());
-	else if (act === "skin" || act === "cape") {
-		menu.hidden = true;
-		window.rlx.openLink(act);
-	}
 });
 
 document.addEventListener("click", (e) => {
