@@ -1,4 +1,5 @@
-const { app, BrowserWindow, ipcMain, shell, screen } = require("electron");
+const { app, BrowserWindow, ipcMain, shell, screen, dialog } = require("electron");
+const os = require("os");
 const path = require("path");
 const fs = require("fs");
 const { execFile } = require("child_process");
@@ -15,11 +16,19 @@ const ROOT = path.join(app.getPath("appData"), ".rlxclient");
 const PROFILES_FILE = path.join(ROOT, "profiles.json");
 const SETTINGS_FILE = path.join(ROOT, "launcher.json");
 const LOG_FILE = path.join(ROOT, "launcher.log");
-const UA = { "User-Agent": "RLX-Launcher/0.3.0 (rlx-client)" };
+const UA = { "User-Agent": "RLX-Launcher/0.4.0 (rlx-client)" };
 
 let win = null;
 let busy = false;
 let mcAuth = null; // Minecraft-Login (msmc), nur im Speicher
+
+const LINKS = {
+	discord: "https://discord.gg/DgP92Rptg",
+	skin: "https://www.minecraft.net/en-us/msaprofile/mygames/editskin",
+	cape: "https://www.minecraft.net/en-us/msaprofile/mygames/editprofile",
+};
+const IRIS_ID = "YL57xq9U"; // Iris Shaders (holt Sodium als Abhaengigkeit)
+const TYPE_DIRS = { resourcepack: "resourcepacks", shader: "shaderpacks" };
 
 // ---------- Hilfsfunktionen ----------
 
@@ -43,11 +52,13 @@ function status(text) {
 	send("status", text);
 }
 
+const DEFAULT_SETTINGS = { ramGb: 3, accent: "#7c5cff", bgColor: "#0d0d14", bgImage: "" };
+
 function loadSettings() {
 	try {
-		return { ramGb: 3, accent: "#7c5cff", ...JSON.parse(fs.readFileSync(SETTINGS_FILE, "utf8")) };
+		return { ...DEFAULT_SETTINGS, ...JSON.parse(fs.readFileSync(SETTINGS_FILE, "utf8")) };
 	} catch {
-		return { ramGb: 3, accent: "#7c5cff" };
+		return { ...DEFAULT_SETTINGS };
 	}
 }
 
@@ -140,6 +151,7 @@ function loadProfiles() {
 	for (const p of data.profiles) {
 		if (!p.mcVersion) p.mcVersion = DEFAULT_MC;
 		if (!Array.isArray(p.mods)) p.mods = [];
+		if (!Array.isArray(p.extras)) p.extras = [];
 	}
 	if (!data.profiles.some((p) => p.id === data.selected)) {
 		data.selected = data.profiles[0].id;
@@ -177,17 +189,16 @@ function slug(name) {
 
 // ---------- Modrinth ----------
 
-async function searchMods(query, sort, mcVersion) {
+async function searchMods(query, sort, mcVersion, type) {
 	const version = /^1\.\d+(\.\d+)?$/.test(mcVersion) ? mcVersion : DEFAULT_MC;
 	const allowed = ["relevance", "downloads", "newest", "updated"];
 	const index = allowed.includes(sort) ? sort : query ? "relevance" : "downloads";
+	const kind = ["mod", "resourcepack", "shader", "modpack"].includes(type) ? type : "mod";
+	const facets = [[`project_type:${kind}`], [`versions:${version}`]];
+	if (kind === "mod" || kind === "modpack") facets.push(["categories:fabric"]);
 	const params = new URLSearchParams({
 		query: query || "",
-		facets: JSON.stringify([
-			["project_type:mod"],
-			[`versions:${version}`],
-			["categories:fabric"],
-		]),
+		facets: JSON.stringify(facets),
 		index,
 		limit: "30",
 	});
@@ -197,12 +208,92 @@ async function searchMods(query, sort, mcVersion) {
 		.map((h) => ({
 			projectId: h.project_id,
 			slug: h.slug,
+			type: kind,
 			title: h.title,
 			author: h.author,
 			description: h.description,
 			icon: h.icon_url || "",
 			downloads: h.downloads,
 		}));
+}
+
+/** Resourcepack oder Shader in den passenden Ordner laden. */
+async function installExtra(profile, projectId, type) {
+	profile.extras = profile.extras || [];
+	if (profile.extras.some((x) => x.projectId === projectId)) return;
+	const withVersion = new URLSearchParams({ game_versions: JSON.stringify([profile.mcVersion]) });
+	let versions = await getJson(`https://api.modrinth.com/v2/project/${projectId}/version?${withVersion}`);
+	if (!versions.length) versions = await getJson(`https://api.modrinth.com/v2/project/${projectId}/version`);
+	const version = versions.find((v) => v.version_type === "release") || versions[0];
+	if (!version) throw new Error("Keine passende Version gefunden.");
+	const file = version.files.find((f) => f.primary) || version.files[0];
+	const info = await getJson(`https://api.modrinth.com/v2/project/${projectId}`);
+	const filename = path.basename(file.filename);
+	if (type === "shader") {
+		status("Iris (Shader-Unterstützung) wird installiert …");
+		await installMod(profile, IRIS_ID, true, new Set());
+	}
+	const dir = path.join(profileDir(profile.id), TYPE_DIRS[type]);
+	status(`${info.title} wird heruntergeladen …`);
+	await download(file.url, path.join(dir, filename));
+	profile.extras.push({ projectId, title: info.title, filename, type });
+}
+
+/** Modrinth-Modpack (.mrpack) als neues Modpack im Launcher anlegen. */
+async function installModpack(data, projectId) {
+	const q = new URLSearchParams({ loaders: JSON.stringify(["fabric"]) });
+	const versions = await getJson(`https://api.modrinth.com/v2/project/${projectId}/version?${q}`);
+	const version = versions.find((v) => v.version_type === "release") || versions[0];
+	if (!version) throw new Error("Keine Fabric-Version dieses Modpacks gefunden.");
+	const file = version.files.find((f) => f.primary) || version.files[0];
+	const info = await getJson(`https://api.modrinth.com/v2/project/${projectId}`);
+
+	const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "rlx-pack-"));
+	const zip = path.join(tmp, "pack.zip");
+	const out = path.join(tmp, "out");
+	status(`${info.title} wird heruntergeladen …`);
+	await download(file.url, zip, (p) => send("progress", p));
+	status("Modpack wird entpackt …");
+	send("progress", null);
+	await execFileAsync(
+		"powershell",
+		["-NoProfile", "-Command", `Expand-Archive -LiteralPath '${zip}' -DestinationPath '${out}' -Force`],
+		{ windowsHide: true }
+	);
+
+	const index = JSON.parse(fs.readFileSync(path.join(out, "modrinth.index.json"), "utf8"));
+	const deps = index.dependencies || {};
+	if (!deps.minecraft) throw new Error("Modpack hat keine Minecraft-Version.");
+	if (!deps["fabric-loader"]) throw new Error("Dieses Modpack braucht Forge/NeoForge/Quilt. Der Launcher kann nur Fabric-Modpacks.");
+
+	const id = slug(info.title);
+	const root = profileDir(id);
+	const profile = { id, name: String(info.title).slice(0, 40), mcVersion: deps.minecraft, mods: [], extras: [] };
+
+	const files = (index.files || []).filter((f) => !(f.env && f.env.client === "unsupported"));
+	let n = 0;
+	for (const f of files) {
+		n += 1;
+		const dest = path.resolve(root, f.path);
+		if (!dest.startsWith(path.resolve(root) + path.sep)) continue; // kein Ausbruch aus dem Ordner
+		status(`Modpack-Datei ${n}/${files.length} …`);
+		send("progress", n / files.length);
+		await download(f.downloads[0], dest);
+		if (/^mods[\\/]/.test(f.path) && /\.jar$/i.test(f.path)) {
+			const filename = path.basename(f.path);
+			profile.mods.push({ projectId: "file:" + filename, title: filename.replace(/\.jar$/i, ""), filename, enabled: true, auto: true });
+		}
+	}
+	for (const sub of ["overrides", "client-overrides"]) {
+		const src = path.join(out, sub);
+		if (fs.existsSync(src)) fs.cpSync(src, root, { recursive: true });
+	}
+	fs.rmSync(tmp, { recursive: true, force: true });
+
+	data.profiles.push(profile);
+	data.selected = id;
+	saveProfiles(data);
+	return profile;
 }
 
 async function installMod(profile, projectId, auto, seen) {
@@ -362,8 +453,13 @@ function installRlxMod(profile) {
 
 // ---------- Microsoft-Login ----------
 
-async function login() {
-	if (mcAuth) return mcAuth;
+function accountInfo() {
+	if (!mcAuth || !mcAuth.profile) return null;
+	return { name: mcAuth.profile.name, uuid: mcAuth.profile.id };
+}
+
+async function login(force) {
+	if (mcAuth && !force) return mcAuth;
 	status("Microsoft-Anmeldung …");
 	const msmc = await import("msmc");
 	const Auth = msmc.Auth || (msmc.default && msmc.default.Auth);
@@ -373,7 +469,8 @@ async function login() {
 	const xbox = await authManager.launch("electron", { width: 520, height: 700 });
 	const minecraft = await xbox.getMinecraft();
 	mcAuth = minecraft;
-	send("account", minecraft.profile ? minecraft.profile.name : "Angemeldet");
+	send("account", accountInfo());
+	status("Bereit");
 	return mcAuth;
 }
 
@@ -389,7 +486,7 @@ async function play(profileId, ramGb) {
 		data.selected = profile.id;
 		saveProfiles(data);
 
-		const auth = await login();
+		const auth = await login(false);
 		const java = await ensureJava(javaMajorFor(profile.mcVersion));
 		const fabricId = await ensureFabric(profile.mcVersion);
 		await ensureFabricApi(profile);
@@ -424,7 +521,7 @@ async function play(profileId, ramGb) {
 			root: ROOT,
 			javaPath: java,
 			version: { number: profile.mcVersion, type: "release", custom: fabricId },
-			memory: { max: `${ramGb}G`, min: "1G" },
+			memory: { max: `${Math.round(ramGb * 1024)}M`, min: `${Math.min(1024, Math.round(ramGb * 1024))}M` },
 			overrides: {
 				gameDirectory: profileDir(profile.id),
 				detached: false,
@@ -456,6 +553,7 @@ function createWindow() {
 		backgroundColor: "#0d0d14",
 		autoHideMenuBar: true,
 		title: "RLX Launcher",
+		icon: path.join(__dirname, "icon.png"),
 		webPreferences: {
 			preload: path.join(__dirname, "preload.js"),
 			contextIsolation: true,
@@ -480,12 +578,52 @@ handle("settings", () => loadSettings());
 
 handle("settings:save", (patch) => {
 	const next = loadSettings();
-	if (patch && patch.ramGb) next.ramGb = Math.min(16, Math.max(1, Number(patch.ramGb) || 3));
+	if (patch && patch.ramGb) {
+		const maxGb = Math.max(1, Math.floor((os.totalmem() / 1073741824) * 4) / 4);
+		next.ramGb = Math.min(maxGb, Math.max(0.5, Math.round((Number(patch.ramGb) || 3) * 4) / 4));
+	}
+	if (patch && typeof patch.bgColor === "string" && /^#[0-9a-fA-F]{6}$/.test(patch.bgColor)) {
+		next.bgColor = patch.bgColor;
+	}
+	if (patch && patch.clearBgImage) {
+		if (next.bgImage && fs.existsSync(next.bgImage)) fs.unlinkSync(next.bgImage);
+		next.bgImage = "";
+	}
 	if (patch && typeof patch.accent === "string" && /^#[0-9a-fA-F]{6}$/.test(patch.accent)) {
 		next.accent = patch.accent;
 	}
 	saveSettings(next);
 	return next;
+});
+
+handle("system:info", () => ({
+	totalGb: os.totalmem() / 1073741824,
+	freeGb: os.freemem() / 1073741824,
+}));
+
+handle("bg:pick", async () => {
+	const res = await dialog.showOpenDialog(win, {
+		title: "Hintergrundbild wählen",
+		properties: ["openFile"],
+		filters: [{ name: "Bilder", extensions: ["png", "jpg", "jpeg", "webp", "gif"] }],
+	});
+	const settings = loadSettings();
+	if (res.canceled || !res.filePaths[0]) return settings;
+	const src = res.filePaths[0];
+	if (fs.statSync(src).size > 12 * 1024 * 1024) throw new Error("Bild ist zu groß (max. 12 MB).");
+	fs.mkdirSync(ROOT, { recursive: true });
+	const dest = path.join(ROOT, "background" + path.extname(src).toLowerCase());
+	fs.copyFileSync(src, dest);
+	settings.bgImage = dest;
+	saveSettings(settings);
+	return settings;
+});
+
+handle("bg:data", () => {
+	const s = loadSettings();
+	if (!s.bgImage || !fs.existsSync(s.bgImage)) return "";
+	const ext = path.extname(s.bgImage).slice(1).toLowerCase().replace("jpg", "jpeg");
+	return `data:image/${ext};base64,` + fs.readFileSync(s.bgImage).toString("base64");
 });
 
 handle("versions:list", () => listVersions());
@@ -502,6 +640,15 @@ handle("profiles:create", (name, mcVersion) => {
 	data.selected = id;
 	saveProfiles(data);
 	fs.mkdirSync(profileModsDir(id), { recursive: true });
+	return data;
+});
+
+handle("profiles:rename", (id, name) => {
+	const clean = String(name || "").trim().slice(0, 40);
+	if (!clean) throw new Error("Bitte einen Namen eingeben.");
+	const data = loadProfiles();
+	findProfile(data, id).name = clean;
+	saveProfiles(data);
 	return data;
 });
 
@@ -524,20 +671,58 @@ handle("profiles:delete", (id) => {
 	return data;
 });
 
-handle("mods:search", (query, sort, mcVersion) =>
-	searchMods(String(query || ""), String(sort || ""), String(mcVersion || ""))
+handle("mods:search", (query, sort, mcVersion, type) =>
+	searchMods(String(query || ""), String(sort || ""), String(mcVersion || ""), String(type || "mod"))
 );
 
-ipcMain.handle("open-mod", (_e, slugValue) => {
-	const clean = String(slugValue || "").replace(/[^a-zA-Z0-9_-]/g, "");
-	if (!clean) return "";
-	return shell.openExternal(`https://modrinth.com/mod/${clean}`);
+handle("account:get", () => accountInfo());
+handle("account:login", async () => {
+	await login(false);
+	return accountInfo();
+});
+handle("account:switch", async () => {
+	await login(true);
+	return accountInfo();
 });
 
-handle("mods:add", async (profileId, projectId) => {
+ipcMain.handle("link", (_e, key) => {
+	if (LINKS[key]) return shell.openExternal(LINKS[key]);
+	return "";
+});
+
+handle("extras:remove", (profileId, projectId) => {
 	const data = loadProfiles();
 	const profile = findProfile(data, profileId);
-	await installMod(profile, String(projectId), false, new Set());
+	const extra = profile.extras.find((x) => x.projectId === projectId);
+	if (!extra) throw new Error("Eintrag nicht gefunden.");
+	const file = path.join(profileDir(profile.id), TYPE_DIRS[extra.type], extra.filename);
+	if (fs.existsSync(file)) fs.unlinkSync(file);
+	profile.extras = profile.extras.filter((x) => x.projectId !== projectId);
+	saveProfiles(data);
+	return data;
+});
+
+ipcMain.handle("open-mod", (_e, slugValue, type) => {
+	const clean = String(slugValue || "").replace(/[^a-zA-Z0-9_-]/g, "");
+	if (!clean) return "";
+	const kind = ["mod", "resourcepack", "shader", "modpack"].includes(type) ? type : "mod";
+	return shell.openExternal(`https://modrinth.com/${kind}/${clean}`);
+});
+
+handle("mods:add", async (profileId, projectId, type) => {
+	const data = loadProfiles();
+	if (type === "modpack") {
+		await installModpack(data, String(projectId));
+		status("Bereit");
+		send("progress", 0);
+		return data;
+	}
+	const profile = findProfile(data, profileId);
+	if (type === "resourcepack" || type === "shader") {
+		await installExtra(profile, String(projectId), type);
+	} else {
+		await installMod(profile, String(projectId), false, new Set());
+	}
 	saveProfiles(data);
 	status("Bereit");
 	return data;

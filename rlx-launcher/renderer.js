@@ -3,13 +3,19 @@ const $ = (id) => document.getElementById(id);
 const DEFAULT_MC = "1.21.11";
 const RLX_MC = "1.21.11";
 const ACCENTS = ["#7c5cff", "#3b82f6", "#14b8a6", "#22c55e", "#f97316", "#ef4444", "#ec4899"];
-const RAMS = [2, 3, 4, 5, 6, 8];
+const BGS = ["#0d0d14", "#000000", "#12101f", "#0f1a24", "#1a1015", "#101a14", "#1c1c1c"];
+let sysInfo = { totalGb: 8, freeGb: 4 };
 
 let state = { selected: null, profiles: [] };
 let settings = { ramGb: 3, accent: "#7c5cff" };
 let versions = [];
 let lastResults = [];
 let armedDelete = null;
+let contentType = "mod";
+let account = null;
+let openPackId = null;
+let packTab = "content";
+const TYPE_LABEL = { mod: "Mods", resourcepack: "Texture Packs", modpack: "Modpacks", shader: "Shaders" };
 
 // ---------- Hilfen ----------
 
@@ -93,7 +99,12 @@ function renderPacks() {
 	list.textContent = "";
 	for (const p of state.profiles) {
 		const active = p.id === state.selected;
-		const row = el("div", "item card" + (active ? " active" : ""));
+		const row = el("div", "item card clickable" + (active ? " active" : ""));
+		row.title = "Öffnen";
+		row.addEventListener("click", (e) => {
+			if (e.target.closest("button")) return;
+			openPack(p.id);
+		});
 
 		const info = el("div", "info");
 		info.appendChild(el("div", "title", p.name));
@@ -139,8 +150,8 @@ function renderInstalled() {
 	const list = $("installed");
 	list.textContent = "";
 	const profile = current();
-	if (!profile || profile.mods.length === 0) {
-		list.appendChild(el("p", "empty", "Noch keine Mods in diesem Modpack."));
+	if (!profile || (profile.mods.length === 0 && (profile.extras || []).length === 0)) {
+		list.appendChild(el("p", "empty", "Noch nichts in diesem Modpack."));
 	} else {
 		for (const mod of profile.mods) {
 			const row = el("div", "item compact" + (mod.enabled ? "" : " off"));
@@ -174,7 +185,11 @@ function renderResults() {
 	list.textContent = "";
 	const profile = current();
 	for (const hit of lastResults) {
-		const installed = profile && profile.mods.some((m) => m.projectId === hit.projectId);
+		const installed =
+				hit.type !== "modpack" &&
+				profile &&
+				(profile.mods.some((m) => m.projectId === hit.projectId) ||
+					(profile.extras || []).some((x) => x.projectId === hit.projectId));
 		const row = el("div", "item");
 		if (hit.icon) {
 			const img = el("img", "icon");
@@ -192,10 +207,11 @@ function renderResults() {
 		row.appendChild(info);
 
 		const view = el("button", "ghost", "Ansehen");
-		view.addEventListener("click", () => window.rlx.openMod(hit.slug));
+		view.addEventListener("click", () => window.rlx.openMod(hit.slug, hit.type));
 		row.appendChild(view);
 
-		const add = el("button", "solid small", installed ? "Installiert" : "Installieren");
+		const label = hit.type === "modpack" ? "Als Modpack anlegen" : "Installieren";
+			const add = el("button", "solid small", installed ? "Installiert" : label);
 		add.disabled = Boolean(installed);
 		add.addEventListener("click", async () => {
 			add.disabled = true;
@@ -214,20 +230,141 @@ function renderResults() {
 	}
 }
 
-function renderSettings() {
-	const ram = $("ram-chips");
-	ram.textContent = "";
-	for (const gb of RAMS) {
-		const chip = el("button", "chip" + (settings.ramGb === gb ? " on" : ""), `${gb} GB`);
-		chip.addEventListener("click", async () => {
-			const res = await window.rlx.saveSettings({ ramGb: gb });
-			if (res.ok) {
-				settings = res.data;
-				renderSettings();
-			}
-		});
-		ram.appendChild(chip);
+function fmtGb(n) {
+	return (Math.round(n * 100) / 100).toString().replace(".", ",") + " GB";
+}
+
+// ---------- Modpack-Detail ----------
+
+function openPack(id) {
+	openPackId = id;
+	packTab = "content";
+	selectProfile(id).then(() => {
+		showView("pack");
+		renderPackDetail();
+	});
+}
+
+function packProfile() {
+	return state.profiles.find((p) => p.id === openPackId);
+}
+
+function renderPackDetail() {
+	const p = packProfile();
+	if (!p) return;
+	$("pack-title").textContent = p.name;
+	$("pack-version").textContent = p.mcVersion;
+	$("pack-rlx").textContent = p.mcVersion === RLX_MC ? "automatisch aktiv" : "nur 1.21.11";
+	$("pack-rename").value = p.name;
+	for (const t of document.querySelectorAll(".tab")) t.classList.toggle("active", t.dataset.tab === packTab);
+	$("tab-content").hidden = packTab !== "content";
+	$("tab-psettings").hidden = packTab !== "psettings";
+
+	const filter = $("pack-filter").value;
+	const q = $("pack-search").value.trim().toLowerCase();
+	const rows = [];
+	if (p.mcVersion === RLX_MC && filter !== "resourcepack" && filter !== "shader") {
+		rows.push({ title: "RLX Client", desc: "Eingebaut – ist in diesem Modpack automatisch dabei", locked: true });
 	}
+	if (filter !== "resourcepack" && filter !== "shader") {
+		rows.push({ title: "Fabric API", desc: "Eingebaut – wird automatisch verwaltet", locked: true });
+		for (const m of p.mods) rows.push({ title: m.title, desc: m.auto ? "Mod · Abhängigkeit" : "Mod", mod: m });
+	}
+	for (const x of p.extras || []) {
+		if (filter === "all" || filter === x.type) {
+			rows.push({ title: x.title, desc: x.type === "shader" ? "Shader" : "Texture Pack", extra: x });
+		}
+	}
+	const shown = rows.filter((r) => !q || r.title.toLowerCase().includes(q));
+	$("pack-count").textContent = String(rows.filter((r) => !r.locked).length);
+
+	const list = $("pack-content");
+	list.textContent = "";
+	if (shown.length === 0) {
+		list.appendChild(el("p", "empty big", "No Content found. Nutze „Add Content“, um etwas hinzuzufügen."));
+	}
+	for (const r of shown) {
+		const row = el("div", "item compact" + (r.mod && !r.mod.enabled ? " off" : ""));
+		const info = el("div", "info");
+		info.appendChild(el("div", "title", r.title));
+		info.appendChild(el("div", "desc", r.desc));
+		row.appendChild(info);
+		if (r.locked) {
+			row.appendChild(el("span", "pill", "Auto"));
+		} else if (r.mod) {
+			const toggle = el("button", "ghost", r.mod.enabled ? "An" : "Aus");
+			toggle.addEventListener("click", async () => {
+				applyState(await call(window.rlx.toggleMod(p.id, r.mod.projectId)));
+				renderPackDetail();
+			});
+			const del = el("button", "ghost", "×");
+			del.addEventListener("click", async () => {
+				applyState(await call(window.rlx.removeMod(p.id, r.mod.projectId)));
+				renderPackDetail();
+			});
+			row.appendChild(toggle);
+			row.appendChild(del);
+		} else if (r.extra) {
+			const del = el("button", "ghost", "×");
+			del.addEventListener("click", async () => {
+				applyState(await call(window.rlx.removeExtra(p.id, r.extra.projectId)));
+				renderPackDetail();
+			});
+			row.appendChild(del);
+		}
+		list.appendChild(row);
+	}
+}
+
+for (const t of document.querySelectorAll(".tab")) {
+	t.addEventListener("click", () => {
+		packTab = t.dataset.tab;
+		renderPackDetail();
+	});
+}
+$("pack-filter").addEventListener("change", renderPackDetail);
+$("pack-search").addEventListener("input", renderPackDetail);
+$("pack-back").addEventListener("click", () => showView("packs"));
+$("pack-add").addEventListener("click", () => showView("mods"));
+$("pack-folder").addEventListener("click", () => window.rlx.openFolder(openPackId));
+$("pack-rename-btn").addEventListener("click", async () => {
+	const data = await call(window.rlx.renameProfile(openPackId, $("pack-rename").value));
+	if (data) {
+		applyState(data);
+		renderPackDetail();
+	}
+});
+let packDeleteArmed = false;
+$("pack-delete").addEventListener("click", async () => {
+	if (!packDeleteArmed) {
+		packDeleteArmed = true;
+		$("pack-delete").textContent = "Sicher? Nochmal klicken";
+		return;
+	}
+	packDeleteArmed = false;
+	$("pack-delete").textContent = "Modpack löschen";
+	const data = await call(window.rlx.deleteProfile(openPackId));
+	if (data) {
+		applyState(data);
+		showView("packs");
+	}
+});
+$("pack-launch").addEventListener("click", () => {
+	const p = packProfile();
+	if (!p) return;
+	window.rlx.play(p.id, settings.ramGb);
+	showView("play");
+});
+
+function renderSettings() {
+	const slider = $("ram-slider");
+	const maxGb = Math.max(1, Math.floor(sysInfo.totalGb * 4) / 4);
+	slider.max = String(maxGb);
+	slider.value = String(Math.min(settings.ramGb, maxGb));
+	$("ram-val").textContent = fmtGb(Number(slider.value));
+	$("ram-total").textContent = "~" + fmtGb(sysInfo.totalGb);
+	$("ram-free").textContent = `Du hast ${fmtGb(sysInfo.freeGb)} frei.`;
+	$("ram-max").textContent = fmtGb(maxGb);
 
 	const sw = $("swatches");
 	sw.textContent = "";
@@ -239,6 +376,39 @@ function renderSettings() {
 		sw.appendChild(dot);
 	}
 	$("accent-custom").value = settings.accent;
+
+	const bg = $("bg-swatches");
+	bg.textContent = "";
+	for (const color of BGS) {
+		const dot = el("button", "swatch" + (!settings.bgImage && settings.bgColor.toLowerCase() === color ? " on" : ""));
+		dot.style.background = color;
+		dot.title = color;
+		dot.addEventListener("click", () => setBackground({ bgColor: color, clearBgImage: true }));
+		bg.appendChild(dot);
+	}
+	$("bg-custom").value = settings.bgColor;
+}
+
+async function applyBackground() {
+	document.documentElement.style.setProperty("--bg", settings.bgColor);
+	document.body.style.backgroundImage = "";
+	if (settings.bgImage) {
+		const res = await window.rlx.backgroundData();
+		if (res.ok && res.data) {
+			document.body.style.backgroundImage = `linear-gradient(rgba(10,10,16,0.55), rgba(10,10,16,0.55)), url("${res.data}")`;
+			document.body.style.backgroundSize = "cover";
+			document.body.style.backgroundPosition = "center";
+		}
+	}
+}
+
+async function setBackground(patch) {
+	const res = await window.rlx.saveSettings(patch);
+	if (res.ok) {
+		settings = res.data;
+		await applyBackground();
+		renderSettings();
+	}
 }
 
 async function setAccent(color) {
@@ -257,6 +427,7 @@ function render() {
 	renderPacks();
 	renderInstalled();
 	renderResults();
+	if (openPackId && $("view-pack").classList.contains("active")) renderPackDetail();
 }
 
 async function refresh() {
@@ -267,7 +438,7 @@ async function refresh() {
 
 function showView(name) {
 	for (const b of document.querySelectorAll("[data-view]")) {
-		b.classList.toggle("active", b.dataset.view === name);
+		b.classList.toggle("active", b.dataset.view === name || (name === "pack" && b.dataset.view === "packs"));
 	}
 	for (const v of document.querySelectorAll(".view")) {
 		v.classList.toggle("active", v.id === "view-" + name);
@@ -314,7 +485,7 @@ async function runSearch() {
 	const profile = current();
 	note("Suche …");
 	const hits = await call(
-		window.rlx.searchMods($("search").value, $("sort").value, profile ? profile.mcVersion : DEFAULT_MC)
+		window.rlx.searchMods($("search").value, $("sort").value, profile ? profile.mcVersion : DEFAULT_MC, contentType)
 	);
 	if (hits) {
 		lastResults = hits;
@@ -322,6 +493,15 @@ async function runSearch() {
 		renderResults();
 	}
 }
+
+$("content-type").addEventListener("change", (e) => {
+	contentType = e.target.value;
+	$("results-title").textContent = `${TYPE_LABEL[contentType]} von Modrinth`;
+	$("search").placeholder = `${TYPE_LABEL[contentType]} auf Modrinth suchen …`;
+	lastResults = [];
+	renderResults();
+	runSearch();
+});
 
 $("search-btn").addEventListener("click", runSearch);
 $("sort").addEventListener("change", runSearch);
@@ -335,6 +515,23 @@ $("search").addEventListener("input", () => {
 
 // ---------- Einstellungen ----------
 
+$("ram-slider").addEventListener("input", (e) => {
+	$("ram-val").textContent = fmtGb(Number(e.target.value));
+});
+$("ram-slider").addEventListener("change", async (e) => {
+	const res = await window.rlx.saveSettings({ ramGb: Number(e.target.value) });
+	if (res.ok) settings = res.data;
+});
+$("bg-custom").addEventListener("change", (e) => setBackground({ bgColor: e.target.value, clearBgImage: true }));
+$("bg-clear").addEventListener("click", () => setBackground({ clearBgImage: true }));
+$("bg-pick").addEventListener("click", async () => {
+	const res = await window.rlx.pickBackground();
+	if (res.ok) {
+		settings = res.data;
+		await applyBackground();
+		renderSettings();
+	}
+});
 $("accent-custom").addEventListener("change", (e) => setAccent(e.target.value));
 $("open-root").addEventListener("click", () => window.rlx.openFolder(null));
 $("open-log").addEventListener("click", () => window.rlx.openLog());
@@ -362,17 +559,60 @@ window.rlx.onProgress((p) => {
 window.rlx.onState((s) => {
 	const busy = s === "busy" || s === "running";
 	playBtn.disabled = busy;
-	playBtn.textContent = s === "running" ? "Läuft …" : s === "busy" ? "Bitte warten …" : "Spielen";
+	playBtn.textContent = s === "running" ? "LÄUFT …" : s === "busy" ? "BITTE WARTEN …" : "LAUNCH GAME";
 	if (s === "idle") {
 		bar.classList.remove("indeterminate");
 		fill.style.width = "0%";
 	}
 });
 
-window.rlx.onAccount((name) => {
-	$("account").textContent = name;
-	$("account").classList.add("on");
+function applyAccount(info) {
+	account = info || null;
+	const name = account ? account.name : "Nicht angemeldet";
+	$("acc-name").textContent = name;
+	$("player-name").textContent = name;
+	$("acc-dot").hidden = Boolean(account);
+	for (const [img, empty] of [[$("skin"), $("skin-empty")], [$("acc-head"), null]]) {
+		img.hidden = !account;
+		if (empty) empty.hidden = Boolean(account);
+	}
+	if (account) {
+		$("skin").src = `https://mc-heads.net/body/${account.uuid}/260`;
+		$("acc-head").src = `https://mc-heads.net/avatar/${account.uuid}/48`;
+	}
+}
+
+window.rlx.onAccount(applyAccount);
+
+const menu = $("acc-menu");
+
+async function doLogin(fn) {
+	menu.hidden = true;
+	$("status").textContent = "Microsoft-Anmeldung …";
+	const res = await fn();
+	if (res.ok) applyAccount(res.data);
+	else $("status").textContent = "Fehler: " + res.error;
+}
+
+$("acc-chip").addEventListener("click", () => {
+	if (!account) doLogin(() => window.rlx.login());
+	else menu.hidden = !menu.hidden;
 });
+
+menu.addEventListener("click", (e) => {
+	const act = e.target.dataset && e.target.dataset.act;
+	if (act === "switch") doLogin(() => window.rlx.switchAccount());
+	else if (act === "skin" || act === "cape") {
+		menu.hidden = true;
+		window.rlx.openLink(act);
+	}
+});
+
+document.addEventListener("click", (e) => {
+	if (!e.target.closest(".acc-wrap")) menu.hidden = true;
+});
+
+$("discord").addEventListener("click", () => window.rlx.openLink("discord"));
 
 playBtn.addEventListener("click", () => {
 	const profile = current();
@@ -387,6 +627,9 @@ async function init() {
 		settings = s.data;
 		applyAccent(settings.accent);
 	}
+	const si = await window.rlx.systemInfo();
+	if (si.ok) sysInfo = si.data;
+	await applyBackground();
 	renderSettings();
 
 	const v = await window.rlx.listVersions();
@@ -394,6 +637,9 @@ async function init() {
 	renderVersionSelect();
 
 	await refresh();
+
+	const a = await window.rlx.getAccount();
+	applyAccount(a.ok ? a.data : null);
 }
 
 init();

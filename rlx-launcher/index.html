@@ -2,14 +2,31 @@
 <html lang="de">
 <head>
 	<meta charset="utf-8">
-	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data: https://cdn.modrinth.com">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data: https://cdn.modrinth.com https://mc-heads.net">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>RLX Launcher</title>
 	<link rel="stylesheet" href="styles.css">
 </head>
 <body>
 	<aside class="side">
-		<div class="brand"><span class="dot"></span>RLX</div>
+		<div class="acc-wrap">
+			<button class="acc-chip" id="acc-chip" title="Account">
+				<img class="acc-head" id="acc-head" alt="" hidden>
+				<span class="acc-dot" id="acc-dot"></span>
+				<span class="acc-text">
+					<span class="acc-label">Account</span>
+					<span class="acc-name" id="acc-name">Nicht angemeldet</span>
+				</span>
+				<span class="acc-caret">&#9662;</span>
+			</button>
+			<div class="menu" id="acc-menu" hidden>
+				<button data-act="switch">Account wechseln</button>
+				<button data-act="skin">Skin ändern</button>
+				<button data-act="cape">Cape wählen</button>
+			</div>
+		</div>
+
+		<div class="brand"><img class="logo" src="logo.png" alt="">RLX</div>
 
 		<nav>
 			<button class="nav active" data-view="play">Spielen</button>
@@ -18,8 +35,14 @@
 		</nav>
 
 		<div class="side-bottom">
-			<div class="account" id="account">Nicht angemeldet</div>
 			<button class="gear" id="gear" data-view="settings" title="Einstellungen">&#9881;</button>
+			<button class="gear discord" id="discord" title="Discord beitreten">
+				<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
+					<path fill="currentColor" d="M5.2 5.6C6.9 4.4 8.6 4 8.6 4l.5 1c.9-.2 1.9-.2 2.9-.2s2 0 2.9.2l.5-1s1.7.4 3.4 1.6c1.7 3 2.6 6.4 2.4 10.3-1.3 1.1-3 1.9-4.2 2.3l-1-1.6c.5-.2 1-.4 1.5-.7l-.4-.3c-2.700 1.200-5.600 1.200-8.300 0l-.4.3c.5.3 1 .5 1.500.7l-1 1.600c-1.200-.4-2.900-1.200-4.200-2.300-.2-3.900.7-7.300 2.400-10.300z"/>
+					<circle cx="9.3" cy="12" r="1.5" fill="#14141f"/>
+					<circle cx="14.7" cy="12" r="1.5" fill="#14141f"/>
+				</svg>
+			</button>
 		</div>
 	</aside>
 
@@ -27,21 +50,25 @@
 
 	<!-- Spielen -->
 	<section class="view active" id="view-play">
-		<p class="eyebrow">Minecraft Java · Fabric</p>
-		<h1>RLX Client</h1>
-		<p class="sub" id="play-sub">Modpack wird geladen …</p>
+		<div class="stage">
+			<p class="eyebrow">Minecraft Java · Fabric</p>
+			<div class="player-name" id="player-name">Nicht angemeldet</div>
+			<div class="skin-box">
+				<img class="skin" id="skin" alt="" hidden>
+				<div class="skin-empty" id="skin-empty">?</div>
+			</div>
+			<p class="sub" id="play-sub">Modpack wird geladen …</p>
 
-		<div class="row">
-			<label class="field">
+			<label class="field center-field">
 				Modpack
 				<select id="profile-play"></select>
 			</label>
+
+			<button id="play" class="play">LAUNCH GAME</button>
+
+			<div class="progress" id="bar"><div class="fill" id="fill"></div></div>
+			<p class="status" id="status">Bereit</p>
 		</div>
-
-		<button id="play" class="play">Spielen</button>
-
-		<div class="progress" id="bar"><div class="fill" id="fill"></div></div>
-		<p class="status" id="status">Bereit</p>
 	</section>
 
 	<!-- Modpacks -->
@@ -60,6 +87,61 @@
 		<p class="status" id="packs-status"></p>
 	</section>
 
+	<!-- Modpack-Detail -->
+	<section class="view" id="view-pack">
+		<div class="detail">
+			<div class="detail-main">
+				<div class="detail-head">
+					<button class="ghost" id="pack-back" title="Zurück zu Modpacks">&#8592; Modpacks</button>
+					<div class="tabs">
+						<button class="tab active" data-tab="content">Content</button>
+						<button class="tab" data-tab="psettings">Settings</button>
+					</div>
+				</div>
+
+				<div id="tab-content">
+					<div class="row bar">
+						<select id="pack-filter">
+							<option value="all">All Content</option>
+							<option value="mod">Mods</option>
+							<option value="resourcepack">Texture Packs</option>
+							<option value="shader">Shaders</option>
+						</select>
+						<input id="pack-search" type="text" placeholder="Search content …">
+						<button id="pack-add" class="solid">+ Add Content</button>
+						<button id="pack-folder" class="ghost" title="Ordner öffnen">Ordner</button>
+					</div>
+					<div class="list" id="pack-content"></div>
+				</div>
+
+				<div id="tab-psettings" hidden>
+					<div class="block">
+						<h3>Name</h3>
+						<div class="row center">
+							<input id="pack-rename" type="text" maxlength="40">
+							<button id="pack-rename-btn" class="solid">Speichern</button>
+						</div>
+					</div>
+					<div class="block">
+						<h3>Gefahrenzone</h3>
+						<button id="pack-delete" class="ghost">Modpack löschen</button>
+						<p class="hint">Löscht auch Welten und Einstellungen dieses Modpacks.</p>
+					</div>
+				</div>
+			</div>
+
+			<aside class="detail-side">
+				<div class="pack-title" id="pack-title">Modpack</div>
+				<div class="kv"><span>Version</span><span class="pill" id="pack-version">1.21.11</span></div>
+				<div class="kv"><span>Loader</span><span class="pill">Fabric</span></div>
+				<div class="kv"><span>RLX Client</span><span class="pill" id="pack-rlx">aktiv</span></div>
+				<div class="kv"><span>Inhalt</span><span class="pill" id="pack-count">0</span></div>
+				<button id="pack-launch" class="play side-play">LAUNCH GAME</button>
+				<p class="status" id="pack-status"></p>
+			</aside>
+		</div>
+	</section>
+
 	<!-- Mods -->
 	<section class="view" id="view-mods">
 		<div class="head">
@@ -72,9 +154,21 @@
 
 		<div class="columns">
 			<div class="col wide">
-				<h3>Mods von Modrinth</h3>
+				<h3 id="results-title">Mods von Modrinth</h3>
+				<div class="row picker">
+					<select id="content-type" title="Was suchst du?">
+						<option value="mod">Mods</option>
+						<option value="resourcepack">Texture Packs</option>
+						<option value="modpack">Modpacks</option>
+						<option value="shader">Shaders</option>
+					</select>
+					<select id="source" title="Quelle">
+						<option value="modrinth">Modrinth</option>
+						<option value="curseforge" disabled>CurseForge (bald)</option>
+					</select>
+				</div>
 				<div class="row">
-					<input id="search" type="text" placeholder="Mods auf Modrinth suchen …">
+					<input id="search" type="text" placeholder="Auf Modrinth suchen …">
 					<select id="sort">
 						<option value="downloads">Beliebt</option>
 						<option value="relevance">Relevanz</option>
@@ -103,8 +197,12 @@
 
 		<div class="block">
 			<h3>Arbeitsspeicher</h3>
-			<div class="chips" id="ram-chips"></div>
-			<p class="hint">Bei 8 GB Arbeitsspeicher im PC sind 3 bis 4 GB für Minecraft am besten.</p>
+			<div class="ram-top">
+				<div class="ram-pill"><span class="ram-val" id="ram-val">3 GB</span><span class="ram-total" id="ram-total"></span></div>
+				<span class="muted" id="ram-free"></span>
+			</div>
+			<input type="range" id="ram-slider" min="0.5" max="8" step="0.25" value="3">
+			<div class="ram-ends"><span>500 MB</span><span id="ram-max">8 GB</span></div>
 		</div>
 
 		<div class="block">
@@ -114,6 +212,19 @@
 				Eigene Farbe
 				<input type="color" id="accent-custom" value="#7c5cff">
 			</label>
+		</div>
+
+		<div class="block">
+			<h3>Hintergrund</h3>
+			<div class="chips" id="bg-swatches"></div>
+			<div class="row center bg-row">
+				<label class="field inline">
+					Eigene Farbe
+					<input type="color" id="bg-custom" value="#0d0d14">
+				</label>
+				<button id="bg-pick" class="ghost">Bild wählen …</button>
+				<button id="bg-clear" class="ghost">Bild entfernen</button>
+			</div>
 		</div>
 
 		<div class="block">

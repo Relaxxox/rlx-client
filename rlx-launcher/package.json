@@ -1,6 +1,6 @@
 {
 	"name": "rlx-launcher",
-	"version": "0.3.0",
+	"version": "0.4.1",
 	"description": "RLX Launcher - cleaner Minecraft-Launcher fuer den RLX Client",
 	"author": "RLX",
 	"license": "MIT",
@@ -26,7 +26,9 @@
 			"index.html",
 			"renderer.js",
 			"styles.css",
-			"package.json"
+			"package.json",
+			"icon.png",
+			"logo.png"
 		],
 		"extraResources": [
 			{
@@ -36,7 +38,8 @@
 		],
 		"win": {
 			"target": "portable",
-			"artifactName": "RLX-Launcher.exe"
+			"artifactName": "RLX-Launcher.exe",
+			"icon": "icon.png"
 		}
 	}
 }
