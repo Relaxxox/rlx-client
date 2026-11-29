@@ -17,8 +17,8 @@ public final class Cps {
 
 	public static void poll(Minecraft client) {
 		long now = System.currentTimeMillis();
-		boolean left = client.mouseHandler.isLeftPressed();
-		boolean right = client.mouseHandler.isRightPressed();
+		boolean left = Mouse.left();
+		boolean right = Mouse.right();
 		if (left && !prevLeft) {
 			LEFT.addLast(now);
 		}

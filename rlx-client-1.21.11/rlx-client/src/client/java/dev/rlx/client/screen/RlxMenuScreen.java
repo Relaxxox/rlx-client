@@ -33,7 +33,7 @@ public class RlxMenuScreen extends Screen {
 
 	private static final int TOP = 36;
 	private static final int BOTTOM = 26;
-	private static final int SIDE_W = 100;
+	private static final int SIDE_W = 0;
 	private static final int ROW_H = 24;
 	private static final int CARD_W = 104;
 	private static final int CARD_H = 76;
@@ -188,8 +188,8 @@ public class RlxMenuScreen extends Screen {
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
 		super.render(graphics, mouseX, mouseY, delta);
 
-		boolean left = this.minecraft.mouseHandler.isLeftPressed();
-		boolean right = this.minecraft.mouseHandler.isRightPressed();
+		boolean left = dev.rlx.client.hud.Mouse.left();
+		boolean right = dev.rlx.client.hud.Mouse.right();
 		boolean clickL = left && !prevLeft;
 		boolean clickR = right && !prevRight;
 		prevLeft = left;
@@ -201,7 +201,6 @@ public class RlxMenuScreen extends Screen {
 		graphics.fillGradient(0, 0, w, h, BG_TOP, BG_BOTTOM);
 		graphics.fill(0, 0, w, TOP, BAR);
 		graphics.fill(0, TOP, w, TOP + 1, 0xFF3A2F80);
-		graphics.fillGradient(0, TOP + 1, SIDE_W, h - BOTTOM, SIDE, 0xFF0A1530);
 		graphics.fill(0, h - BOTTOM, w, h, BAR);
 		int segs = 24;
 		for (int i = 0; i < segs; i++) {
@@ -212,25 +211,6 @@ public class RlxMenuScreen extends Screen {
 		graphics.drawString(this.font, "RLX", 12, 9, PURPLE, false);
 		graphics.drawString(this.font, " CONFIG", 12 + this.font.width("RLX"), 9, BLUE, false);
 		graphics.drawString(this.font, "RLX Client", 12, 21, MUTED, false);
-		graphics.drawString(this.font, CATEGORIES[category], SIDE_W + 12, 9, WHITE, false);
-		graphics.drawString(this.font, DESCRIPTIONS[category], SIDE_W + 12, 21, MUTED, false);
-
-		// Kategorien
-		for (int i = 0; i < CATEGORIES.length; i++) {
-			int ry = TOP + 8 + i * ROW_H;
-			boolean hover = inside(mouseX, mouseY, 0, ry, SIDE_W, ROW_H);
-			if (i == category) {
-				graphics.fill(0, ry, SIDE_W, ry + ROW_H, 0x504F8CFF);
-				graphics.fill(0, ry, 2, ry + ROW_H, PURPLE);
-			} else if (hover) {
-				graphics.fill(0, ry, SIDE_W, ry + ROW_H, 0x20FFFFFF);
-			}
-			graphics.drawString(this.font, CATEGORIES[i], 14, ry + 8, i == category ? WHITE : MUTED, false);
-			if (clickL && hover) {
-				category = i;
-				bindTarget = null;
-			}
-		}
 
 		// Karten
 		List<Card> cards = cards();
@@ -291,19 +271,8 @@ public class RlxMenuScreen extends Screen {
 
 		// Unterleiste
 		graphics.drawString(this.font, "RLX Client", 12, h - 17, MUTED, false);
-		String hint = bindTarget != null
-				? "Press a key for " + bindName + "  (ESC = remove)"
-				: "Left-click: on / off   |   Right-click: set keybind";
-		centered(graphics, hint, w / 2, h - 17, bindTarget != null ? PURPLE : MUTED);
-
-		int bw = 110;
-		int bx = w - bw - 8;
-		int by = h - BOTTOM + 4;
-		boolean bh = inside(mouseX, mouseY, bx, by, bw, 18);
-		graphics.fillGradient(bx, by, bx + bw, by + 18, bh ? 0xFF9A80FF : PURPLE, bh ? 0xFF6FA2FF : BLUE);
-		centered(graphics, "+ Arrange HUD", bx + bw / 2, by + 5, WHITE);
-		if (clickL && bh) {
-			this.minecraft.setScreen(new HudEditorScreen(this));
+		if (bindTarget != null) {
+			centered(graphics, "Press a key for " + bindName + "  (ESC = remove)", w / 2, h - 17, PURPLE);
 		}
 	}
 

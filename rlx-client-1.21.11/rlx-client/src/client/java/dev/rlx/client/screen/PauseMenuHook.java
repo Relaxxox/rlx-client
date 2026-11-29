@@ -35,7 +35,7 @@ public final class PauseMenuHook {
 		String label = "RLX Options";
 		graphics.drawString(client.font, label, x + (W - client.font.width(label)) / 2, y + 6, 0xFFFFFFFF, false);
 
-		boolean left = client.mouseHandler.isLeftPressed();
+		boolean left = dev.rlx.client.hud.Mouse.left();
 		if (left && !prevLeft && hover) {
 			client.setScreen(new RlxMenuScreen(screen));
 		}
