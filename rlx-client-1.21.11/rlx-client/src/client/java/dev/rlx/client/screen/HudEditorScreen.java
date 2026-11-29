@@ -1,6 +1,7 @@
 package dev.rlx.client.screen;
 
 import dev.rlx.client.RlxClient;
+import dev.rlx.client.Theme;
 import dev.rlx.client.RlxConfig;
 import dev.rlx.client.hud.Mouse;
 import dev.rlx.client.hud.RlxModule;
@@ -15,7 +16,6 @@ import net.minecraft.network.chat.Component;
 public class HudEditorScreen extends Screen {
 	private static final float MIN_SCALE = 0.5f;
 	private static final float MAX_SCALE = 3.0f;
-	private static final int BLUE = 0xFF4F8CFF;
 	private static final int PW = 210;
 	private static final int PH = 112;
 
@@ -75,9 +75,9 @@ public class HudEditorScreen extends Screen {
 	private boolean button(GuiGraphics g, int mx, int my, boolean click, int x, int y, int w, int h, String label, boolean primary) {
 		boolean hover = inside(mx, my, x, y, w, h);
 		if (primary) {
-			g.fillGradient(x, y, x + w, y + h, hover ? 0xFF9A80FF : RlxClient.ACCENT, hover ? 0xFF6FA2FF : BLUE);
+			g.fillGradient(x, y, x + w, y + h, hover ? Theme.accent() : Theme.accent(), hover ? Theme.second() : Theme.second());
 		} else {
-			g.fill(x, y, x + w, y + h, hover ? 0xFF3A2F80 : 0xFF251C5A);
+			g.fill(x, y, x + w, y + h, hover ? Theme.cardHover() : Theme.card());
 		}
 		g.drawString(this.font, label, x + (w - this.font.width(label)) / 2, y + (h - 8) / 2, 0xFFFFFFFF, false);
 		return click && hover;
@@ -133,18 +133,18 @@ public class HudEditorScreen extends Screen {
 			any = true;
 			m.draw(graphics, this.minecraft);
 			outline(graphics, m.x, m.y, m.scaledWidth(this.minecraft), m.scaledHeight(this.minecraft),
-					m == selected ? RlxClient.ACCENT : 0x80FFFFFF);
+					m == selected ? Theme.accent() : 0x80FFFFFF);
 		}
 
 		// Panel in der Mitte
-		graphics.fillGradient(px, py, px + PW, py + PH, 0xF01B1244, 0xF00D1B3D);
+		graphics.fillGradient(px, py, px + PW, py + PH, Theme.bgTop(), Theme.bgBottom());
 		int segs = 20;
 		for (int i = 0; i < segs; i++) {
-			int a = RlxClient.ACCENT;
+			int a = Theme.accent();
 			int c = 0xFF000000
-					| (((a >> 16 & 0xFF) * (segs - i) + (BLUE >> 16 & 0xFF) * i) / segs << 16)
-					| (((a >> 8 & 0xFF) * (segs - i) + (BLUE >> 8 & 0xFF) * i) / segs << 8)
-					| (((a & 0xFF) * (segs - i) + (BLUE & 0xFF) * i) / segs);
+					| (((a >> 16 & 0xFF) * (segs - i) + (Theme.second() >> 16 & 0xFF) * i) / segs << 16)
+					| (((a >> 8 & 0xFF) * (segs - i) + (Theme.second() >> 8 & 0xFF) * i) / segs << 8)
+					| (((a & 0xFF) * (segs - i) + (Theme.second() & 0xFF) * i) / segs);
 			graphics.fill(px + PW * i / segs, py, px + PW * (i + 1) / segs, py + 2, c);
 		}
 

@@ -8,13 +8,11 @@ import net.minecraft.client.OptionInstance;
 
 /** Module mit Tastenbelegung (Toggle oder Halten): Fullbright, Zoom. */
 public enum RlxFeature {
-	FULLBRIGHT("fullbright", "Fullbright", "Toggle key", false),
-	ZOOM("zoom", "Zoom", "Hold key", true);
+	FULLBRIGHT("fullbright", "Fullbright"),
+	ZOOM("zoom", "Zoom");
 
 	public final String key;
 	public final String label;
-	public final String modeText;
-	public final boolean hold;
 	public boolean on;
 	public KeyMapping mapping;
 
@@ -23,11 +21,18 @@ public enum RlxFeature {
 	private static boolean zooming;
 	private static int savedFov = 70;
 
-	RlxFeature(String key, String label, String modeText, boolean hold) {
+	RlxFeature(String key, String label) {
 		this.key = key;
 		this.label = label;
-		this.modeText = modeText;
-		this.hold = hold;
+	}
+
+	/** Zoom kann auf "Halten" gestellt werden, alles andere schaltet per Tastendruck um. */
+	public boolean isHold() {
+		return this == ZOOM && RlxConfig.zoomHold;
+	}
+
+	public String modeText() {
+		return isHold() ? "Hold key" : "Toggle key";
 	}
 
 	public static void register(KeyMapping.Category category) {
@@ -55,8 +60,9 @@ public enum RlxFeature {
 
 	/** Pro Tick: Tasten auswerten und Effekte anwenden. */
 	public static void tick(Minecraft client) {
+		Borderless.tick();
 		for (RlxFeature f : values()) {
-			if (f.hold) {
+			if (f.isHold()) {
 				f.on = client.screen == null && f.mapping.isDown();
 			} else {
 				while (f.mapping.consumeClick()) {
@@ -65,7 +71,7 @@ public enum RlxFeature {
 			}
 		}
 		applyFullbright(client);
-		applyZoom(client);
+		zoomFrame(client);
 	}
 
 	/** Echtes Fullbright: Helligkeit ("Gamma") weit ueber den Regler-Maximalwert setzen. */
@@ -87,20 +93,49 @@ public enum RlxFeature {
 	/** Beim Beenden den echten Helligkeitswert wiederherstellen (sonst landet 100 in options.txt). */
 	@SuppressWarnings("unchecked")
 	public static void restore(Minecraft client) {
+		if (zooming) {
+			((OptionInstance<Object>) (OptionInstance<?>) client.options.fov()).value = savedFov;
+			zooming = false;
+		}
 		if (fullbrightApplied) {
 			((OptionInstance<Object>) (OptionInstance<?>) client.options.gamma()).value = savedGamma;
 			fullbrightApplied = false;
 		}
 	}
 
-	private static void applyZoom(Minecraft client) {
+	private static long lastFrame;
+	private static double curFov;
+
+	/** Pro Frame aufrufen: faehrt das Sichtfeld weich zum Ziel (Zoom) und zurueck. */
+	@SuppressWarnings("unchecked")
+	public static void zoomFrame(Minecraft client) {
+		long now = System.nanoTime();
+		double dt = lastFrame == 0 ? 0.0 : Math.min(0.1, (now - lastFrame) / 1.0e9);
+		lastFrame = now;
+
+		OptionInstance<Object> fov = (OptionInstance<Object>) (OptionInstance<?>) client.options.fov();
 		if (ZOOM.on && !zooming) {
-			savedFov = client.options.fov().get();
-			client.options.fov().set(RlxConfig.zoomFov);
+			savedFov = (Integer) fov.get();
+			curFov = savedFov;
 			zooming = true;
-		} else if (!ZOOM.on && zooming) {
-			client.options.fov().set(savedFov);
+		}
+		if (!zooming) {
+			return;
+		}
+
+		double target = ZOOM.on ? RlxConfig.zoomFov : savedFov;
+		if (RlxConfig.zoomSmooth) {
+			double speed = 26.0 - RlxConfig.zoomSmoothness * 4.0;
+			curFov += (target - curFov) * (1.0 - Math.exp(-dt * speed));
+		} else {
+			curFov = target;
+		}
+
+		if (!ZOOM.on && Math.abs(curFov - savedFov) < 0.5) {
+			fov.value = savedFov;
 			zooming = false;
+		} else {
+			fov.value = (int) Math.round(curFov);
 		}
 	}
 }

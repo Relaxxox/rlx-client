@@ -3,8 +3,11 @@ package dev.rlx.client.screen;
 import dev.rlx.client.RlxClient;
 import dev.rlx.client.RlxConfig;
 import dev.rlx.client.RlxFeature;
+import dev.rlx.client.Theme;
 import dev.rlx.client.hud.RlxModule;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.input.KeyEvent;
+import org.lwjgl.glfw.GLFW;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -37,21 +40,13 @@ public class RlxMenuScreen extends Screen {
 	private static final int CARD_H = 76;
 	private static final int GAP = 8;
 
-	private static final int BLUE = 0xFF4F8CFF;
-	private static final int PURPLE = RlxClient.ACCENT;
-	private static final int BG_TOP = 0xFF1B1244;
-	private static final int BG_BOTTOM = 0xFF0D1B3D;
-	private static final int BAR = 0xFF140D33;
-	private static final int SIDE = 0xFF110B2B;
-	private static final int CARD_BG = 0xFF251C5A;
-	private static final int CARD_HOVER = 0xFF33297A;
-	private static final int MUTED = 0xFF9A9AC4;
 	private static final int WHITE = 0xFFFFFFFF;
 
 	private static int category = 0;
 
 	private final Screen parent;
 	private boolean prevLeft = true;
+	private String query = "";
 	private boolean prevRight = true;
 
 	/** Karte: Schalter (on != null), Aktion/Info (on == null), soon = noch nicht verfuegbar. */
@@ -69,7 +64,7 @@ public class RlxMenuScreen extends Screen {
 	}
 
 	private Card feature(RlxFeature f) {
-		return new Card(f.label, f.modeText, () -> f.on, () -> f.on = !f.on, f.mapping, false,
+		return new Card(f.label, f.modeText(), () -> f.on, () -> f.on = !f.on, f.mapping, false,
 				() -> this.minecraft.setScreen(ModuleSettingsScreen.forFeature(this, f)));
 	}
 
@@ -199,22 +194,27 @@ public class RlxMenuScreen extends Screen {
 		int w = this.width;
 		int h = this.height;
 
-		graphics.fillGradient(0, 0, w, h, BG_TOP, BG_BOTTOM);
-		graphics.fill(0, 0, w, TOP, BAR);
-		graphics.fill(0, TOP, w, TOP + 1, 0xFF3A2F80);
-		graphics.fill(0, h - BOTTOM, w, h, BAR);
+		graphics.fillGradient(0, 0, w, h, Theme.bgTop(), Theme.bgBottom());
+		graphics.fill(0, 0, w, TOP, Theme.bar());
+		graphics.fill(0, TOP, w, TOP + 1, Theme.line());
+		graphics.fill(0, h - BOTTOM, w, h, Theme.bar());
 		int segs = 24;
 		for (int i = 0; i < segs; i++) {
-			graphics.fill(w * i / segs, 0, w * (i + 1) / segs, 2, mix(PURPLE, BLUE, i / (float) (segs - 1)));
+			graphics.fill(w * i / segs, 0, w * (i + 1) / segs, 2, mix(Theme.accent(), Theme.second(), i / (float) (segs - 1)));
 		}
 
 		// Kopf: oben links "RLX CONFIG", daneben Kategorie + Beschreibung
-		graphics.drawString(this.font, "RLX", 12, 9, PURPLE, false);
-		graphics.drawString(this.font, " CONFIG", 12 + this.font.width("RLX"), 9, BLUE, false);
-		graphics.drawString(this.font, "RLX Client", 12, 21, MUTED, false);
+		graphics.drawString(this.font, "RLX", 12, 9, Theme.accent(), false);
+		graphics.drawString(this.font, " CONFIG", 12 + this.font.width("RLX"), 9, Theme.second(), false);
+		graphics.drawString(this.font, "RLX Client", 12, 21, Theme.muted(), false);
 
 		// Karten
-		List<Card> cards = cards();
+		List<Card> cards = new ArrayList<>();
+		for (Card c0 : cards()) {
+			if (query.isEmpty() || c0.title().toLowerCase().contains(query)) {
+				cards.add(c0);
+			}
+		}
 		for (int i = 0; i < cards.size(); i++) {
 			Card c = cards.get(i);
 			int cx = cardX(i);
@@ -226,35 +226,35 @@ public class RlxMenuScreen extends Screen {
 			boolean on = c.on() != null && c.on().getAsBoolean();
 			int mid = cx + CARD_W / 2;
 
-			graphics.fill(cx, cy, cx + CARD_W, cy + CARD_H, hover && !c.soon() ? CARD_HOVER : CARD_BG);
+			graphics.fill(cx, cy, cx + CARD_W, cy + CARD_H, hover && !c.soon() ? Theme.cardHover() : Theme.card());
 			if (on) {
-				graphics.fill(cx, cy, cx + CARD_W / 2, cy + 1, PURPLE);
-				graphics.fill(cx + CARD_W / 2, cy, cx + CARD_W, cy + 1, BLUE);
+				graphics.fill(cx, cy, cx + CARD_W / 2, cy + 1, Theme.accent());
+				graphics.fill(cx + CARD_W / 2, cy, cx + CARD_W, cy + 1, Theme.second());
 			}
 
 			// Icon-Kachel mit Anfangsbuchstabe
 			int ix = mid - 10;
-			graphics.fill(ix, cy + 8, ix + 20, cy + 28, c.soon() ? 0xFF3A3A58 : (on ? 0xFF5B47C9 : 0xFF3B2F85));
-			centered(graphics, c.title().substring(0, 1), mid, cy + 14, c.soon() ? MUTED : WHITE);
+			graphics.fill(ix, cy + 8, ix + 20, cy + 28, c.soon() ? 0xFF3A3A58 : (on ? Theme.accent() : Theme.cardHover()));
+			centered(graphics, c.title().substring(0, 1), mid, cy + 14, c.soon() ? Theme.muted() : WHITE);
 
-			centered(graphics, c.title(), mid, cy + 33, c.soon() ? MUTED : WHITE);
+			centered(graphics, c.title(), mid, cy + 33, c.soon() ? Theme.muted() : WHITE);
 
 			if (c.soon()) {
-				centered(graphics, "Soon", mid, cy + 47, MUTED);
+				centered(graphics, "Soon", mid, cy + 47, Theme.muted());
 			} else if (c.on() != null) {
 				int sx = mid - 13;
 				int sy = cy + 46;
-				graphics.fill(sx, sy, sx + 26, sy + 10, on ? PURPLE : 0xFF4A4A78);
+				graphics.fill(sx, sy, sx + 26, sy + 10, on ? Theme.accent() : 0xFF4A4A78);
 				int knob = on ? sx + 17 : sx + 1;
 				graphics.fill(knob, sy + 1, knob + 8, sy + 9, WHITE);
 			} else if (c.click() != null) {
-				centered(graphics, "Open", mid, cy + 47, BLUE);
+				centered(graphics, "Open", mid, cy + 47, Theme.second());
 			} else {
-				centered(graphics, c.sub(), mid, cy + 47, MUTED);
+				centered(graphics, c.sub(), mid, cy + 47, Theme.muted());
 			}
 
 			if (c.key() != null) {
-				centered(graphics, "Key: " + keyName(c.key()), mid, cy + 62, MUTED);
+				centered(graphics, "Key: " + keyName(c.key()), mid, cy + 62, Theme.muted());
 			}
 
 			if (hover && !c.soon()) {
@@ -269,12 +269,64 @@ public class RlxMenuScreen extends Screen {
 			}
 		}
 
+		// Suchleiste oben rechts
+		int sw = 170;
+		int sx = w - sw - 10;
+		graphics.fill(sx, 9, sx + sw, 27, Theme.card());
+		graphics.fill(sx, 26, sx + sw, 27, query.isEmpty() ? 0xFF4A4A78 : Theme.accent());
+		if (query.isEmpty()) {
+			graphics.drawString(this.font, "Search modules ...", sx + 6, 14, Theme.muted(), false);
+		} else {
+			boolean blink = (System.currentTimeMillis() / 500) % 2 == 0;
+			graphics.drawString(this.font, query + (blink ? "_" : ""), sx + 6, 14, WHITE, false);
+		}
+
+		// Settings-Knopf links neben der Suche
+		int stx = sx - 78;
+		boolean sth = inside(mouseX, mouseY, stx, 9, 70, 18);
+		graphics.fillGradient(stx, 9, stx + 70, 27, sth ? Theme.mix(Theme.accent(), 0xFFFFFF, 0.2f) | 0xFF000000 : Theme.accent(), Theme.second());
+		centered(graphics, "Settings", stx + 35, 14, WHITE);
+		if (clickL && sth) {
+			this.minecraft.setScreen(ModuleSettingsScreen.forSettings(this));
+			return;
+		}
+
 		// Unterleiste
-		graphics.drawString(this.font, "RLX Client", 12, h - 17, MUTED, false);
+		graphics.drawString(this.font, "RLX Client", 12, h - 17, Theme.muted(), false);
 	}
 
 	private static String keyName(KeyMapping key) {
 		return key.isUnbound() ? "none" : key.getTranslatedKeyMessage().getString();
+	}
+
+	@Override
+	public boolean keyPressed(KeyEvent event) {
+		int key = event.key();
+		if (key == GLFW.GLFW_KEY_BACKSPACE) {
+			if (!query.isEmpty()) {
+				query = query.substring(0, query.length() - 1);
+			}
+			return true;
+		}
+		if (key == GLFW.GLFW_KEY_ESCAPE && !query.isEmpty()) {
+			query = "";
+			return true;
+		}
+		if (query.length() < 24) {
+			if (key >= GLFW.GLFW_KEY_A && key <= GLFW.GLFW_KEY_Z) {
+				query += (char) (key + 32);
+				return true;
+			}
+			if (key >= GLFW.GLFW_KEY_0 && key <= GLFW.GLFW_KEY_9) {
+				query += (char) key;
+				return true;
+			}
+			if (key == GLFW.GLFW_KEY_SPACE && !query.isEmpty()) {
+				query += " ";
+				return true;
+			}
+		}
+		return super.keyPressed(event);
 	}
 
 	@Override

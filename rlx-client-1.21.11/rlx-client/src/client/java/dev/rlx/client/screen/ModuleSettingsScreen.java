@@ -1,7 +1,9 @@
 package dev.rlx.client.screen;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.rlx.client.Borderless;
 import dev.rlx.client.RlxClient;
+import dev.rlx.client.Theme;
 import dev.rlx.client.RlxConfig;
 import dev.rlx.client.RlxFeature;
 import dev.rlx.client.hud.Mouse;
@@ -21,8 +23,6 @@ import java.util.function.Supplier;
 
 /** Einstellungen eines einzelnen Moduls (per Rechtsklick auf die Karte): Taste, Groesse, Farbe ... */
 public class ModuleSettingsScreen extends Screen {
-	private static final int BLUE = 0xFF4F8CFF;
-	private static final int MUTED = 0xFF9A9AC4;
 	private static final int WHITE = 0xFFFFFFFF;
 	private static final int PW = 280;
 	private static final int ROW = 28;
@@ -68,8 +68,13 @@ public class ModuleSettingsScreen extends Screen {
 	public static ModuleSettingsScreen forFeature(Screen parent, RlxFeature f) {
 		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, f.label);
 		s.toggle("Enabled", () -> f.on, () -> f.on = !f.on);
-		s.key("Keybind (" + f.modeText.toLowerCase() + ")", f.mapping);
+		s.key("Keybind", f.mapping);
 		if (f == RlxFeature.ZOOM) {
+			s.toggle("Hold key to zoom", () -> RlxConfig.zoomHold, () -> RlxConfig.zoomHold = !RlxConfig.zoomHold);
+			s.toggle("Smooth zoom", () -> RlxConfig.zoomSmooth, () -> RlxConfig.zoomSmooth = !RlxConfig.zoomSmooth);
+			s.step("Smoothness", () -> String.valueOf(RlxConfig.zoomSmoothness),
+					() -> RlxConfig.zoomSmoothness = Math.max(1, RlxConfig.zoomSmoothness - 1),
+					() -> RlxConfig.zoomSmoothness = Math.min(5, RlxConfig.zoomSmoothness + 1));
 			s.step("Zoom FOV", () -> String.valueOf(RlxConfig.zoomFov),
 					() -> RlxConfig.zoomFov = Math.max(30, RlxConfig.zoomFov - 5),
 					() -> RlxConfig.zoomFov = Math.min(70, RlxConfig.zoomFov + 5));
@@ -80,6 +85,8 @@ public class ModuleSettingsScreen extends Screen {
 	public static ModuleSettingsScreen forCrosshair(Screen parent) {
 		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, "Crosshair");
 		s.toggle("Enabled", () -> RlxConfig.customCrosshair, () -> RlxConfig.customCrosshair = !RlxConfig.customCrosshair);
+		s.toggle("Pixel crosshair", () -> RlxConfig.crosshairPixelMode, () -> RlxConfig.crosshairPixelMode = !RlxConfig.crosshairPixelMode);
+		s.action("Open crosshair editor", () -> s.minecraft.setScreen(new CrosshairEditorScreen(s)));
 		s.colors("Color", () -> RlxConfig.crosshairColor, v -> RlxConfig.crosshairColor = v);
 		s.step("Size", () -> String.valueOf(RlxConfig.crosshairLen),
 				() -> RlxConfig.crosshairLen = Math.max(1, RlxConfig.crosshairLen - 1),
@@ -88,6 +95,14 @@ public class ModuleSettingsScreen extends Screen {
 				() -> RlxConfig.crosshairGap = Math.max(0, RlxConfig.crosshairGap - 1),
 				() -> RlxConfig.crosshairGap = Math.min(8, RlxConfig.crosshairGap + 1));
 		s.toggle("Outline", () -> RlxConfig.crosshairOutline, () -> RlxConfig.crosshairOutline = !RlxConfig.crosshairOutline);
+		return s;
+	}
+
+	public static ModuleSettingsScreen forSettings(Screen parent) {
+		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, "Settings");
+		s.toggle("Borderless fullscreen", () -> RlxConfig.borderless, () -> Borderless.set(!RlxConfig.borderless));
+		s.slider("Menu opacity", 1, 10, () -> RlxConfig.menuOpacity, v -> RlxConfig.menuOpacity = v);
+		s.themes("Menu color");
 		return s;
 	}
 
@@ -104,7 +119,7 @@ public class ModuleSettingsScreen extends Screen {
 	}
 
 	private void small(GuiGraphics g, int x, int y, int w, int h, String label, boolean hover) {
-		g.fill(x, y, x + w, y + h, hover ? 0xFF3A2F80 : 0xFF251C5A);
+		g.fill(x, y, x + w, y + h, hover ? Theme.cardHover() : Theme.card());
 		g.drawString(this.font, label, x + (w - this.font.width(label)) / 2, y + (h - 8) / 2, WHITE, false);
 	}
 
@@ -114,7 +129,7 @@ public class ModuleSettingsScreen extends Screen {
 			boolean on = value.getAsBoolean();
 			int sx = x + w - 38;
 			int sy = y + 9;
-			g.fill(sx, sy, sx + 26, sy + 10, on ? RlxClient.ACCENT : 0xFF4A4A78);
+			g.fill(sx, sy, sx + 26, sy + 10, on ? Theme.accent() : 0xFF4A4A78);
 			int knob = on ? sx + 17 : sx + 1;
 			g.fill(knob, sy + 1, knob + 8, sy + 9, WHITE);
 			if (click && inside(mx, my, x, y, w, ROW)) {
@@ -171,10 +186,64 @@ public class ModuleSettingsScreen extends Screen {
 			int bw = 110;
 			int bx = x + w - bw - 12;
 			boolean hover = inside(mx, my, bx, y + 4, bw, 20);
-			g.fill(bx, y + 4, bx + bw, y + 24, binding ? 0xFF5B47C9 : (hover ? 0xFF3A2F80 : 0xFF251C5A));
+			g.fill(bx, y + 4, bx + bw, y + 24, binding ? Theme.accent() : (hover ? Theme.cardHover() : Theme.card()));
 			g.drawString(this.font, text, bx + (bw - this.font.width(text)) / 2, y + 10, WHITE, false);
 			if (click && hover) {
 				bindTarget = mapping;
+			}
+		});
+	}
+
+	private int dragRow = -1;
+
+	private void slider(String label, int min, int max, IntSupplier get, IntConsumer set) {
+		int id = rows.size();
+		rows.add((g, x, y, w, mx, my, click) -> {
+			g.drawString(this.font, label, x + 12, y + 10, WHITE, false);
+			int tw = 120;
+			int tx = x + w - 12 - tw - 26;
+			int ty = y + 12;
+			g.fill(tx, ty, tx + tw, ty + 4, 0xFF4A4A78);
+			float t = (get.getAsInt() - min) / (float) (max - min);
+			g.fill(tx, ty, tx + Math.round(tw * t), ty + 4, Theme.accent());
+			int hx = tx + Math.round(tw * t);
+			g.fill(hx - 3, ty - 4, hx + 3, ty + 8, WHITE);
+			String v = String.valueOf(get.getAsInt());
+			g.drawString(this.font, v, x + w - 12 - this.font.width(v), y + 10, WHITE, false);
+
+			if (click && inside(mx, my, tx - 4, y + 2, tw + 8, ROW - 4)) {
+				dragRow = id;
+			}
+			if (dragRow == id) {
+				if (Mouse.left()) {
+					float f = Math.max(0f, Math.min(1f, (mx - tx) / (float) tw));
+					set.accept(min + Math.round(f * (max - min)));
+				} else {
+					dragRow = -1;
+					RlxConfig.save();
+				}
+			}
+		});
+	}
+
+	private void themes(String label) {
+		rows.add((g, x, y, w, mx, my, click) -> {
+			g.drawString(this.font, label, x + 12, y + 10, WHITE, false);
+			int n = Theme.THEMES.length;
+			int sx = x + w - 12 - n * 18;
+			for (int i = 0; i < n; i++) {
+				int cx = sx + i * 18;
+				g.fillGradient(cx, y + 6, cx + 15, y + 21, 0xFF000000 | Theme.THEMES[i][0], 0xFF000000 | Theme.THEMES[i][1]);
+				if (RlxConfig.menuTheme == i) {
+					g.fill(cx - 1, y + 5, cx + 16, y + 6, WHITE);
+					g.fill(cx - 1, y + 21, cx + 16, y + 22, WHITE);
+					g.fill(cx - 1, y + 6, cx, y + 21, WHITE);
+					g.fill(cx + 15, y + 6, cx + 16, y + 21, WHITE);
+				}
+				if (click && inside(mx, my, cx, y + 6, 15, 15)) {
+					RlxConfig.menuTheme = i;
+					RlxConfig.save();
+				}
 			}
 		});
 	}
@@ -203,20 +272,20 @@ public class ModuleSettingsScreen extends Screen {
 		int px = (this.width - PW) / 2;
 		int py = (this.height - ph) / 2;
 
-		graphics.fillGradient(px, py, px + PW, py + ph, 0xF01B1244, 0xF00D1B3D);
+		graphics.fillGradient(px, py, px + PW, py + ph, Theme.bgTop(), Theme.bgBottom());
 		int segs = 20;
 		for (int i = 0; i < segs; i++) {
-			int a = RlxClient.ACCENT;
+			int a = Theme.accent();
 			int c = 0xFF000000
-					| (((a >> 16 & 0xFF) * (segs - i) + (BLUE >> 16 & 0xFF) * i) / segs << 16)
-					| (((a >> 8 & 0xFF) * (segs - i) + (BLUE >> 8 & 0xFF) * i) / segs << 8)
-					| (((a & 0xFF) * (segs - i) + (BLUE & 0xFF) * i) / segs);
+					| (((a >> 16 & 0xFF) * (segs - i) + (Theme.second() >> 16 & 0xFF) * i) / segs << 16)
+					| (((a >> 8 & 0xFF) * (segs - i) + (Theme.second() >> 8 & 0xFF) * i) / segs << 8)
+					| (((a & 0xFF) * (segs - i) + (Theme.second() & 0xFF) * i) / segs);
 			graphics.fill(px + PW * i / segs, py, px + PW * (i + 1) / segs, py + 2, c);
 		}
 
 		graphics.drawString(this.font, title, px + 12, py + 11, WHITE, false);
 		String sub = "Settings";
-		graphics.drawString(this.font, sub, px + PW - 12 - this.font.width(sub), py + 11, MUTED, false);
+		graphics.drawString(this.font, sub, px + PW - 12 - this.font.width(sub), py + 11, Theme.muted(), false);
 
 		int y = py + 30;
 		for (Row row : rows) {
@@ -227,7 +296,7 @@ public class ModuleSettingsScreen extends Screen {
 		int by = py + ph - 28;
 		boolean hover = inside(mouseX, mouseY, px + 12, by, PW - 24, 20);
 		graphics.fillGradient(px + 12, by, px + PW - 12, by + 20,
-				hover ? 0xFF9A80FF : RlxClient.ACCENT, hover ? 0xFF6FA2FF : BLUE);
+				hover ? Theme.accent() : Theme.accent(), hover ? Theme.second() : Theme.second());
 		String done = bindTarget != null ? "Press a key  (ESC = remove)" : "Done";
 		graphics.drawString(this.font, done, px + (PW - this.font.width(done)) / 2, by + 6, WHITE, false);
 		if (click && hover && bindTarget == null) {

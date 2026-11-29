@@ -25,6 +25,34 @@ public final class RlxConfig {
 	public static int crosshairGap = 2;
 	public static boolean crosshairOutline = true;
 	public static int zoomFov = 30;
+	public static boolean zoomHold = false;
+	public static boolean zoomSmooth = true;
+	public static int zoomSmoothness = 3;
+	public static boolean crosshairPixelMode = false;
+	public static int[] crosshairPixels = defaultPixels();
+
+	public static boolean borderless = false;
+	public static int menuOpacity = 10;
+	public static int menuTheme = 0;
+	public static int winX;
+	public static int winY;
+	public static int winW;
+	public static int winH;
+
+	public static final int GRID = 15;
+
+	/** Standard-Pixel-Fadenkreuz: schlichtes Plus. */
+	public static int[] defaultPixels() {
+		int[] p = new int[GRID * GRID];
+		int mid = GRID / 2;
+		for (int i = 2; i < GRID - 2; i++) {
+			if (Math.abs(i - mid) > 1) {
+				p[mid * GRID + i] = 0xFFFFFFFF;
+				p[i * GRID + mid] = 0xFFFFFFFF;
+			}
+		}
+		return p;
+	}
 
 	private static final class Entry {
 		boolean on;
@@ -42,6 +70,18 @@ public final class RlxConfig {
 		int crosshairGap = 2;
 		boolean crosshairOutline = true;
 		int zoomFov = 30;
+		boolean zoomHold = false;
+		boolean zoomSmooth = true;
+		int zoomSmoothness = 3;
+		boolean crosshairPixelMode = false;
+		int[] crosshairPixels = null;
+		boolean borderless = false;
+		int menuOpacity = 10;
+		int menuTheme = 0;
+		int winX;
+		int winY;
+		int winW;
+		int winH;
 		Map<String, Entry> modules = new HashMap<>();
 	}
 
@@ -66,6 +106,20 @@ public final class RlxConfig {
 			crosshairGap = Math.max(0, Math.min(8, d.crosshairGap));
 			crosshairOutline = d.crosshairOutline;
 			zoomFov = Math.max(30, Math.min(70, d.zoomFov));
+			zoomHold = d.zoomHold;
+			zoomSmooth = d.zoomSmooth;
+			zoomSmoothness = Math.max(1, Math.min(5, d.zoomSmoothness));
+			crosshairPixelMode = d.crosshairPixelMode;
+			borderless = d.borderless;
+			menuOpacity = Math.max(1, Math.min(10, d.menuOpacity));
+			menuTheme = Math.max(0, Math.min(Theme.THEMES.length - 1, d.menuTheme));
+			winX = d.winX;
+			winY = d.winY;
+			winW = d.winW;
+			winH = d.winH;
+			if (d.crosshairPixels != null && d.crosshairPixels.length == GRID * GRID) {
+				crosshairPixels = d.crosshairPixels;
+			}
 			if (d.modules != null) {
 				for (RlxModule m : RlxModule.values()) {
 					Entry e = d.modules.get(m.key);
@@ -92,6 +146,18 @@ public final class RlxConfig {
 		d.crosshairGap = crosshairGap;
 		d.crosshairOutline = crosshairOutline;
 		d.zoomFov = zoomFov;
+		d.zoomHold = zoomHold;
+		d.zoomSmooth = zoomSmooth;
+		d.zoomSmoothness = zoomSmoothness;
+		d.crosshairPixelMode = crosshairPixelMode;
+		d.borderless = borderless;
+		d.menuOpacity = menuOpacity;
+		d.menuTheme = menuTheme;
+		d.winX = winX;
+		d.winY = winY;
+		d.winW = winW;
+		d.winH = winH;
+		d.crosshairPixels = crosshairPixels;
 		for (RlxModule m : RlxModule.values()) {
 			Entry e = new Entry();
 			e.on = m.on;
