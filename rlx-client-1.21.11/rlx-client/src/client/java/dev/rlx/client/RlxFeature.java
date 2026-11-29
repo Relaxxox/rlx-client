@@ -4,9 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.Holder;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
+import net.minecraft.client.OptionInstance;
 
 /** Module mit Tastenbelegung (Toggle oder Halten): Fullbright, Zoom. */
 public enum RlxFeature {
@@ -21,6 +19,7 @@ public enum RlxFeature {
 	public KeyMapping mapping;
 
 	private static boolean fullbrightApplied;
+	private static Object savedGamma = 0.5D;
 	private static boolean zooming;
 	private static int savedFov = 70;
 
@@ -69,20 +68,27 @@ public enum RlxFeature {
 		applyZoom(client);
 	}
 
+	/** Echtes Fullbright: Helligkeit ("Gamma") weit ueber den Regler-Maximalwert setzen. */
+	@SuppressWarnings("unchecked")
 	private static void applyFullbright(Minecraft client) {
-		if (client.player == null) {
-			fullbrightApplied = false;
-			return;
-		}
-		Holder<net.minecraft.world.effect.MobEffect> nv = MobEffects.NIGHT_VISION;
+		OptionInstance<Object> gamma = (OptionInstance<Object>) (OptionInstance<?>) client.options.gamma();
 		if (FULLBRIGHT.on) {
-			MobEffectInstance cur = client.player.getEffect(nv);
-			if (cur == null || cur.getDuration() < 600) {
-				client.player.addEffect(new MobEffectInstance(nv, 2000, 0, true, false, false));
+			if (!fullbrightApplied) {
+				savedGamma = gamma.get();
+				fullbrightApplied = true;
 			}
-			fullbrightApplied = true;
+			gamma.value = 100.0D;
 		} else if (fullbrightApplied) {
-			client.player.removeEffect(nv);
+			gamma.value = savedGamma;
+			fullbrightApplied = false;
+		}
+	}
+
+	/** Beim Beenden den echten Helligkeitswert wiederherstellen (sonst landet 100 in options.txt). */
+	@SuppressWarnings("unchecked")
+	public static void restore(Minecraft client) {
+		if (fullbrightApplied) {
+			((OptionInstance<Object>) (OptionInstance<?>) client.options.gamma()).value = savedGamma;
 			fullbrightApplied = false;
 		}
 	}
@@ -90,7 +96,7 @@ public enum RlxFeature {
 	private static void applyZoom(Minecraft client) {
 		if (ZOOM.on && !zooming) {
 			savedFov = client.options.fov().get();
-			client.options.fov().set(30);
+			client.options.fov().set(RlxConfig.zoomFov);
 			zooming = true;
 		} else if (!ZOOM.on && zooming) {
 			client.options.fov().set(savedFov);

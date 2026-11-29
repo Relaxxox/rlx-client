@@ -1,0 +1,256 @@
+package dev.rlx.client.screen;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.rlx.client.RlxClient;
+import dev.rlx.client.RlxConfig;
+import dev.rlx.client.RlxFeature;
+import dev.rlx.client.hud.Mouse;
+import dev.rlx.client.hud.RlxModule;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.network.chat.Component;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
+import java.util.function.Supplier;
+
+/** Einstellungen eines einzelnen Moduls (per Rechtsklick auf die Karte): Taste, Groesse, Farbe ... */
+public class ModuleSettingsScreen extends Screen {
+	private static final int BLUE = 0xFF4F8CFF;
+	private static final int MUTED = 0xFF9A9AC4;
+	private static final int WHITE = 0xFFFFFFFF;
+	private static final int PW = 280;
+	private static final int ROW = 28;
+	private static final int[] PALETTE = {
+			0xFF7C5CFF, 0xFF4F8CFF, 0xFFFFFFFF, 0xFF55FF55, 0xFFFF5555, 0xFFFFFF55, 0xFF55FFFF
+	};
+
+	private interface Row {
+		void draw(GuiGraphics g, int x, int y, int w, int mx, int my, boolean click);
+	}
+
+	private final Screen parent;
+	private final String title;
+	private final List<Row> rows = new ArrayList<>();
+	private KeyMapping bindTarget;
+	private boolean prevLeft = true;
+
+	private ModuleSettingsScreen(Screen parent, String title) {
+		super(Component.literal(title));
+		this.parent = parent;
+		this.title = title;
+	}
+
+	// ---------- Fabriken ----------
+
+	public static ModuleSettingsScreen forModule(Screen parent, RlxModule m) {
+		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, m.label);
+		s.toggle("Enabled", () -> m.on, () -> m.on = !m.on);
+		s.step("Size", () -> Math.round(m.scale * 100) + "%",
+				() -> m.scale = Math.max(0.5f, Math.round((m.scale - 0.1f) * 10f) / 10f),
+				() -> m.scale = Math.min(3.0f, Math.round((m.scale + 0.1f) * 10f) / 10f));
+		if (m == RlxModule.ARMOR) {
+			s.toggle("Durability", () -> RlxConfig.armorDurability, () -> RlxConfig.armorDurability = !RlxConfig.armorDurability);
+		}
+		s.action("Reset position & size", () -> {
+			boolean on = m.on;
+			m.reset();
+			m.on = on;
+		});
+		return s;
+	}
+
+	public static ModuleSettingsScreen forFeature(Screen parent, RlxFeature f) {
+		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, f.label);
+		s.toggle("Enabled", () -> f.on, () -> f.on = !f.on);
+		s.key("Keybind (" + f.modeText.toLowerCase() + ")", f.mapping);
+		if (f == RlxFeature.ZOOM) {
+			s.step("Zoom FOV", () -> String.valueOf(RlxConfig.zoomFov),
+					() -> RlxConfig.zoomFov = Math.max(30, RlxConfig.zoomFov - 5),
+					() -> RlxConfig.zoomFov = Math.min(70, RlxConfig.zoomFov + 5));
+		}
+		return s;
+	}
+
+	public static ModuleSettingsScreen forCrosshair(Screen parent) {
+		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, "Crosshair");
+		s.toggle("Enabled", () -> RlxConfig.customCrosshair, () -> RlxConfig.customCrosshair = !RlxConfig.customCrosshair);
+		s.colors("Color", () -> RlxConfig.crosshairColor, v -> RlxConfig.crosshairColor = v);
+		s.step("Size", () -> String.valueOf(RlxConfig.crosshairLen),
+				() -> RlxConfig.crosshairLen = Math.max(1, RlxConfig.crosshairLen - 1),
+				() -> RlxConfig.crosshairLen = Math.min(12, RlxConfig.crosshairLen + 1));
+		s.step("Gap", () -> String.valueOf(RlxConfig.crosshairGap),
+				() -> RlxConfig.crosshairGap = Math.max(0, RlxConfig.crosshairGap - 1),
+				() -> RlxConfig.crosshairGap = Math.min(8, RlxConfig.crosshairGap + 1));
+		s.toggle("Outline", () -> RlxConfig.crosshairOutline, () -> RlxConfig.crosshairOutline = !RlxConfig.crosshairOutline);
+		return s;
+	}
+
+	public static ModuleSettingsScreen forKey(Screen parent, String title, KeyMapping key) {
+		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, title);
+		s.key("Keybind", key);
+		return s;
+	}
+
+	// ---------- Zeilen ----------
+
+	private static boolean inside(int mx, int my, int x, int y, int w, int h) {
+		return mx >= x && mx < x + w && my >= y && my < y + h;
+	}
+
+	private void small(GuiGraphics g, int x, int y, int w, int h, String label, boolean hover) {
+		g.fill(x, y, x + w, y + h, hover ? 0xFF3A2F80 : 0xFF251C5A);
+		g.drawString(this.font, label, x + (w - this.font.width(label)) / 2, y + (h - 8) / 2, WHITE, false);
+	}
+
+	private void toggle(String label, BooleanSupplier value, Runnable flip) {
+		rows.add((g, x, y, w, mx, my, click) -> {
+			g.drawString(this.font, label, x + 12, y + 10, WHITE, false);
+			boolean on = value.getAsBoolean();
+			int sx = x + w - 38;
+			int sy = y + 9;
+			g.fill(sx, sy, sx + 26, sy + 10, on ? RlxClient.ACCENT : 0xFF4A4A78);
+			int knob = on ? sx + 17 : sx + 1;
+			g.fill(knob, sy + 1, knob + 8, sy + 9, WHITE);
+			if (click && inside(mx, my, x, y, w, ROW)) {
+				flip.run();
+			}
+		});
+	}
+
+	private void step(String label, Supplier<String> value, Runnable dec, Runnable inc) {
+		rows.add((g, x, y, w, mx, my, click) -> {
+			g.drawString(this.font, label, x + 12, y + 10, WHITE, false);
+			int plusX = x + w - 32;
+			int minusX = plusX - 82;
+			boolean hm = inside(mx, my, minusX, y + 4, 20, 20);
+			boolean hp = inside(mx, my, plusX, y + 4, 20, 20);
+			small(g, minusX, y + 4, 20, 20, "-", hm);
+			small(g, plusX, y + 4, 20, 20, "+", hp);
+			String v = value.get();
+			g.drawString(this.font, v, minusX + 20 + (62 - this.font.width(v)) / 2, y + 10, WHITE, false);
+			if (click && hm) {
+				dec.run();
+			}
+			if (click && hp) {
+				inc.run();
+			}
+		});
+	}
+
+	private void colors(String label, IntSupplier get, IntConsumer set) {
+		rows.add((g, x, y, w, mx, my, click) -> {
+			g.drawString(this.font, label, x + 12, y + 10, WHITE, false);
+			int sx = x + w - 12 - PALETTE.length * 16;
+			for (int i = 0; i < PALETTE.length; i++) {
+				int cx = sx + i * 16;
+				g.fill(cx, y + 7, cx + 13, y + 20, PALETTE[i]);
+				if (get.getAsInt() == PALETTE[i]) {
+					g.fill(cx - 1, y + 6, cx + 14, y + 7, WHITE);
+					g.fill(cx - 1, y + 20, cx + 14, y + 21, WHITE);
+					g.fill(cx - 1, y + 7, cx, y + 20, WHITE);
+					g.fill(cx + 13, y + 7, cx + 14, y + 20, WHITE);
+				}
+				if (click && inside(mx, my, cx, y + 7, 13, 13)) {
+					set.accept(PALETTE[i]);
+				}
+			}
+		});
+	}
+
+	private void key(String label, KeyMapping mapping) {
+		rows.add((g, x, y, w, mx, my, click) -> {
+			g.drawString(this.font, label, x + 12, y + 10, WHITE, false);
+			boolean binding = bindTarget == mapping;
+			String text = binding ? "Press a key ..." : (mapping.isUnbound() ? "none" : mapping.getTranslatedKeyMessage().getString());
+			int bw = 110;
+			int bx = x + w - bw - 12;
+			boolean hover = inside(mx, my, bx, y + 4, bw, 20);
+			g.fill(bx, y + 4, bx + bw, y + 24, binding ? 0xFF5B47C9 : (hover ? 0xFF3A2F80 : 0xFF251C5A));
+			g.drawString(this.font, text, bx + (bw - this.font.width(text)) / 2, y + 10, WHITE, false);
+			if (click && hover) {
+				bindTarget = mapping;
+			}
+		});
+	}
+
+	private void action(String label, Runnable run) {
+		rows.add((g, x, y, w, mx, my, click) -> {
+			boolean hover = inside(mx, my, x + 12, y + 4, w - 24, 20);
+			small(g, x + 12, y + 4, w - 24, 20, label, hover);
+			if (click && hover) {
+				run.run();
+			}
+		});
+	}
+
+	// ---------- Anzeige ----------
+
+	@Override
+	public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+		super.render(graphics, mouseX, mouseY, delta);
+
+		boolean left = Mouse.left();
+		boolean click = left && !prevLeft;
+		prevLeft = left;
+
+		int ph = 34 + rows.size() * ROW + 36;
+		int px = (this.width - PW) / 2;
+		int py = (this.height - ph) / 2;
+
+		graphics.fillGradient(px, py, px + PW, py + ph, 0xF01B1244, 0xF00D1B3D);
+		int segs = 20;
+		for (int i = 0; i < segs; i++) {
+			int a = RlxClient.ACCENT;
+			int c = 0xFF000000
+					| (((a >> 16 & 0xFF) * (segs - i) + (BLUE >> 16 & 0xFF) * i) / segs << 16)
+					| (((a >> 8 & 0xFF) * (segs - i) + (BLUE >> 8 & 0xFF) * i) / segs << 8)
+					| (((a & 0xFF) * (segs - i) + (BLUE & 0xFF) * i) / segs);
+			graphics.fill(px + PW * i / segs, py, px + PW * (i + 1) / segs, py + 2, c);
+		}
+
+		graphics.drawString(this.font, title, px + 12, py + 11, WHITE, false);
+		String sub = "Settings";
+		graphics.drawString(this.font, sub, px + PW - 12 - this.font.width(sub), py + 11, MUTED, false);
+
+		int y = py + 30;
+		for (Row row : rows) {
+			row.draw(graphics, px, y, PW, mouseX, mouseY, click);
+			y += ROW;
+		}
+
+		int by = py + ph - 28;
+		boolean hover = inside(mouseX, mouseY, px + 12, by, PW - 24, 20);
+		graphics.fillGradient(px + 12, by, px + PW - 12, by + 20,
+				hover ? 0xFF9A80FF : RlxClient.ACCENT, hover ? 0xFF6FA2FF : BLUE);
+		String done = bindTarget != null ? "Press a key  (ESC = remove)" : "Done";
+		graphics.drawString(this.font, done, px + (PW - this.font.width(done)) / 2, by + 6, WHITE, false);
+		if (click && hover && bindTarget == null) {
+			this.onClose();
+		}
+	}
+
+	@Override
+	public boolean keyPressed(KeyEvent event) {
+		if (bindTarget != null) {
+			int code = event.key();
+			bindTarget.setKey(code == InputConstants.KEY_ESCAPE ? InputConstants.UNKNOWN : InputConstants.Type.KEYSYM.getOrCreate(code));
+			KeyMapping.resetMapping();
+			this.minecraft.options.save();
+			bindTarget = null;
+			return true;
+		}
+		return super.keyPressed(event);
+	}
+
+	@Override
+	public void onClose() {
+		RlxConfig.save();
+		this.minecraft.setScreen(parent);
+	}
+}

@@ -1,6 +1,5 @@
 package dev.rlx.client.screen;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import dev.rlx.client.RlxClient;
 import dev.rlx.client.RlxConfig;
 import dev.rlx.client.RlxFeature;
@@ -8,7 +7,6 @@ import dev.rlx.client.hud.RlxModule;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
@@ -55,11 +53,9 @@ public class RlxMenuScreen extends Screen {
 	private final Screen parent;
 	private boolean prevLeft = true;
 	private boolean prevRight = true;
-	private KeyMapping bindTarget;
-	private String bindName = "";
 
 	/** Karte: Schalter (on != null), Aktion/Info (on == null), soon = noch nicht verfuegbar. */
-	private record Card(String title, String sub, BooleanSupplier on, Runnable click, KeyMapping key, boolean soon) {
+	private record Card(String title, String sub, BooleanSupplier on, Runnable click, KeyMapping key, boolean soon, Runnable settings) {
 	}
 
 	public RlxMenuScreen(Screen parent) {
@@ -68,29 +64,33 @@ public class RlxMenuScreen extends Screen {
 	}
 
 	private Card module(RlxModule m) {
-		return new Card(m.label, "HUD element", () -> m.on, () -> m.on = !m.on, null, false);
+		return new Card(m.label, "HUD element", () -> m.on, () -> m.on = !m.on, null, false,
+				() -> this.minecraft.setScreen(ModuleSettingsScreen.forModule(this, m)));
 	}
 
 	private Card feature(RlxFeature f) {
-		return new Card(f.label, f.modeText, () -> f.on, () -> f.on = !f.on, f.mapping, false);
+		return new Card(f.label, f.modeText, () -> f.on, () -> f.on = !f.on, f.mapping, false,
+				() -> this.minecraft.setScreen(ModuleSettingsScreen.forFeature(this, f)));
 	}
 
 	private Card armorDurability() {
 		return new Card("Armor Durability", "Points left", () -> RlxConfig.armorDurability,
-				() -> RlxConfig.armorDurability = !RlxConfig.armorDurability, null, false);
+				() -> RlxConfig.armorDurability = !RlxConfig.armorDurability, null, false,
+				() -> this.minecraft.setScreen(ModuleSettingsScreen.forModule(this, RlxModule.ARMOR)));
 	}
 
 	private Card crosshair() {
 		return new Card("Crosshair", "Purple overlay", () -> RlxConfig.customCrosshair,
-				() -> RlxConfig.customCrosshair = !RlxConfig.customCrosshair, null, false);
+				() -> RlxConfig.customCrosshair = !RlxConfig.customCrosshair, null, false,
+				() -> this.minecraft.setScreen(ModuleSettingsScreen.forCrosshair(this)));
 	}
 
 	private static Card soon(String title) {
-		return new Card(title, "Coming soon", null, null, null, true);
+		return new Card(title, "Coming soon", null, null, null, true, null);
 	}
 
 	private static Card info(String title, String sub) {
-		return new Card(title, sub, null, null, null, false);
+		return new Card(title, sub, null, null, null, false, null);
 	}
 
 	private List<Card> cards() {
@@ -138,18 +138,19 @@ public class RlxMenuScreen extends Screen {
 				l.add(soon("Motion Blur"));
 			}
 			case 5 -> {
-				l.add(new Card("RLX Menu", "Opens this menu", null, null, RlxClient.menuKey(), false));
+				l.add(new Card("RLX Menu", "Opens this menu", null, null, RlxClient.menuKey(), false,
+						() -> this.minecraft.setScreen(ModuleSettingsScreen.forKey(this, "RLX Menu", RlxClient.menuKey()))));
 				l.add(feature(RlxFeature.FULLBRIGHT));
 				l.add(feature(RlxFeature.ZOOM));
 			}
 			default -> {
-				l.add(new Card("Arrange HUD", "Move & resize", null, () -> this.minecraft.setScreen(new HudEditorScreen(this)), null, false));
+				l.add(new Card("Arrange HUD", "Move & resize", null, () -> this.minecraft.setScreen(new HudEditorScreen(this)), null, false, null));
 				l.add(new Card("Reset HUD", "Positions & sizes", null, () -> {
 					for (RlxModule m : RlxModule.values()) {
 						m.reset();
 					}
-				}, null, false));
-				l.add(new Card("HUD", "Master switch", () -> RlxConfig.masterHud, () -> RlxConfig.masterHud = !RlxConfig.masterHud, null, false));
+				}, null, false, null));
+				l.add(new Card("HUD", "Master switch", () -> RlxConfig.masterHud, () -> RlxConfig.masterHud = !RlxConfig.masterHud, null, false, null));
 				l.add(info("RLX Client", "Version 0.4"));
 			}
 		}
@@ -253,8 +254,7 @@ public class RlxMenuScreen extends Screen {
 			}
 
 			if (c.key() != null) {
-				String t = bindTarget == c.key() ? "Press a key ..." : "Key: " + keyName(c.key());
-				centered(graphics, t, mid, cy + 62, bindTarget == c.key() ? PURPLE : MUTED);
+				centered(graphics, "Key: " + keyName(c.key()), mid, cy + 62, MUTED);
 			}
 
 			if (hover && !c.soon()) {
@@ -262,35 +262,19 @@ public class RlxMenuScreen extends Screen {
 					c.click().run();
 					RlxConfig.save();
 				}
-				if (clickR && c.key() != null) {
-					bindTarget = c.key();
-					bindName = c.title();
+				if (clickR && c.settings() != null) {
+					c.settings().run();
+					return;
 				}
 			}
 		}
 
 		// Unterleiste
 		graphics.drawString(this.font, "RLX Client", 12, h - 17, MUTED, false);
-		if (bindTarget != null) {
-			centered(graphics, "Press a key for " + bindName + "  (ESC = remove)", w / 2, h - 17, PURPLE);
-		}
 	}
 
 	private static String keyName(KeyMapping key) {
 		return key.isUnbound() ? "none" : key.getTranslatedKeyMessage().getString();
-	}
-
-	@Override
-	public boolean keyPressed(KeyEvent event) {
-		if (bindTarget != null) {
-			int code = event.key();
-			bindTarget.setKey(code == InputConstants.KEY_ESCAPE ? InputConstants.UNKNOWN : InputConstants.Type.KEYSYM.getOrCreate(code));
-			KeyMapping.resetMapping();
-			this.minecraft.options.save();
-			bindTarget = null;
-			return true;
-		}
-		return super.keyPressed(event);
 	}
 
 	@Override

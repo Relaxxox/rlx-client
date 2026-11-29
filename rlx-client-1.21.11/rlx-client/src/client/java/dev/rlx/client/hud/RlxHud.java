@@ -47,20 +47,20 @@ public final class RlxHud {
 		}
 	}
 
-	/** Lila Fadenkreuz (liegt ueber dem normalen). */
+	/** Eigenes Fadenkreuz (liegt ueber dem normalen). */
 	private static void drawCrosshair(GuiGraphics graphics, Minecraft client) {
 		int cx = client.getWindow().getGuiScaledWidth() / 2;
 		int cy = client.getWindow().getGuiScaledHeight() / 2;
-		int gap = 2;
-		int len = 5;
+		int gap = RlxConfig.crosshairGap;
+		int len = RlxConfig.crosshairLen;
 		int black = 0xFF000000;
-		int c = RlxClient.ACCENT;
-		// schwarzer Rand
-		graphics.fill(cx - gap - len - 1, cy - 1, cx - gap + 1, cy + 2, black);
-		graphics.fill(cx + gap, cy - 1, cx + gap + len + 1, cy + 2, black);
-		graphics.fill(cx - 1, cy - gap - len - 1, cx + 2, cy - gap + 1, black);
-		graphics.fill(cx - 1, cy + gap, cx + 2, cy + gap + len + 1, black);
-		// Farbe
+		int c = RlxConfig.crosshairColor;
+		if (RlxConfig.crosshairOutline) {
+			graphics.fill(cx - gap - len - 1, cy - 1, cx - gap + 1, cy + 2, black);
+			graphics.fill(cx + gap, cy - 1, cx + gap + len + 1, cy + 2, black);
+			graphics.fill(cx - 1, cy - gap - len - 1, cx + 2, cy - gap + 1, black);
+			graphics.fill(cx - 1, cy + gap, cx + 2, cy + gap + len + 1, black);
+		}
 		graphics.fill(cx - gap - len, cy, cx - gap, cy + 1, c);
 		graphics.fill(cx + gap + 1, cy, cx + gap + len + 1, cy + 1, c);
 		graphics.fill(cx, cy - gap - len, cx + 1, cy - gap, c);

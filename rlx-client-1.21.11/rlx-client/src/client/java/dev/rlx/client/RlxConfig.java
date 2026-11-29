@@ -20,6 +20,11 @@ public final class RlxConfig {
 	public static boolean masterHud = true;
 	public static boolean armorDurability = true;
 	public static boolean customCrosshair = false;
+	public static int crosshairColor = 0xFF7C5CFF;
+	public static int crosshairLen = 5;
+	public static int crosshairGap = 2;
+	public static boolean crosshairOutline = true;
+	public static int zoomFov = 30;
 
 	private static final class Entry {
 		boolean on;
@@ -32,6 +37,11 @@ public final class RlxConfig {
 		boolean masterHud = true;
 		boolean armorDurability = true;
 		boolean customCrosshair = false;
+		int crosshairColor = 0xFF7C5CFF;
+		int crosshairLen = 5;
+		int crosshairGap = 2;
+		boolean crosshairOutline = true;
+		int zoomFov = 30;
 		Map<String, Entry> modules = new HashMap<>();
 	}
 
@@ -51,6 +61,11 @@ public final class RlxConfig {
 			masterHud = d.masterHud;
 			armorDurability = d.armorDurability;
 			customCrosshair = d.customCrosshair;
+			crosshairColor = d.crosshairColor;
+			crosshairLen = Math.max(1, Math.min(12, d.crosshairLen));
+			crosshairGap = Math.max(0, Math.min(8, d.crosshairGap));
+			crosshairOutline = d.crosshairOutline;
+			zoomFov = Math.max(30, Math.min(70, d.zoomFov));
 			if (d.modules != null) {
 				for (RlxModule m : RlxModule.values()) {
 					Entry e = d.modules.get(m.key);
@@ -72,6 +87,11 @@ public final class RlxConfig {
 		d.masterHud = masterHud;
 		d.armorDurability = armorDurability;
 		d.customCrosshair = customCrosshair;
+		d.crosshairColor = crosshairColor;
+		d.crosshairLen = crosshairLen;
+		d.crosshairGap = crosshairGap;
+		d.crosshairOutline = crosshairOutline;
+		d.zoomFov = zoomFov;
 		for (RlxModule m : RlxModule.values()) {
 			Entry e = new Entry();
 			e.on = m.on;

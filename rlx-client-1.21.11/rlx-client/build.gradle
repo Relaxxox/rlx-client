@@ -12,6 +12,8 @@ base {
 }
 
 loom {
+	accessWidenerPath = file("src/main/resources/rlxclient.accesswidener")
+
 	// Client-Code liegt getrennt in src/client
 	splitEnvironmentSourceSets()
 

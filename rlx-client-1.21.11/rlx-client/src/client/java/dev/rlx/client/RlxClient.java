@@ -5,6 +5,7 @@ import dev.rlx.client.hud.RlxHud;
 import dev.rlx.client.screen.HudEditorScreen;
 import dev.rlx.client.screen.PauseMenuHook;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.KeyMapping;
@@ -44,6 +45,8 @@ public class RlxClient implements ClientModInitializer {
 		RlxFeature.register(category);
 		RlxHud.register();
 		PauseMenuHook.register();
+
+		ClientLifecycleEvents.CLIENT_STOPPING.register(RlxFeature::restore);
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			RlxFeature.tick(client);
