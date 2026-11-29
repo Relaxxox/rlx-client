@@ -1,0 +1,42 @@
+{
+	"name": "rlx-launcher",
+	"version": "0.3.0",
+	"description": "RLX Launcher - cleaner Minecraft-Launcher fuer den RLX Client",
+	"author": "RLX",
+	"license": "MIT",
+	"main": "main.js",
+	"scripts": {
+		"start": "electron .",
+		"dist": "electron-builder --win portable --publish never"
+	},
+	"dependencies": {
+		"minecraft-launcher-core": "3.18.2",
+		"msmc": "^5.0.0"
+	},
+	"devDependencies": {
+		"electron": "^33.2.0",
+		"electron-builder": "^25.1.8"
+	},
+	"build": {
+		"appId": "dev.rlx.launcher",
+		"productName": "RLX Launcher",
+		"files": [
+			"main.js",
+			"preload.js",
+			"index.html",
+			"renderer.js",
+			"styles.css",
+			"package.json"
+		],
+		"extraResources": [
+			{
+				"from": "mod/rlx-mod.jar",
+				"to": "rlx-mod.jar"
+			}
+		],
+		"win": {
+			"target": "portable",
+			"artifactName": "RLX-Launcher.exe"
+		}
+	}
+}
