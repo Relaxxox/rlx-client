@@ -14,39 +14,27 @@
 		<nav>
 			<button class="nav active" data-view="play">Spielen</button>
 			<button class="nav" data-view="packs">Modpacks</button>
+			<button class="nav" data-view="mods">Mods</button>
 		</nav>
 
 		<div class="side-bottom">
 			<div class="account" id="account">Nicht angemeldet</div>
-			<div class="links">
-				<button id="folder" class="ghost">Ordner</button>
-				<button id="log" class="ghost">Log</button>
-			</div>
+			<button class="gear" id="gear" data-view="settings" title="Einstellungen">&#9881;</button>
 		</div>
 	</aside>
 
 	<div class="glow"></div>
 
+	<!-- Spielen -->
 	<section class="view active" id="view-play">
 		<p class="eyebrow">Minecraft Java · Fabric</p>
 		<h1>RLX Client</h1>
-		<p class="sub">Version 1.21.11 &middot; sauberes HUD &middot; Armor-HUD &middot; RLX Options</p>
+		<p class="sub" id="play-sub">Modpack wird geladen …</p>
 
 		<div class="row">
 			<label class="field">
 				Modpack
 				<select id="profile-play"></select>
-			</label>
-			<label class="field">
-				Arbeitsspeicher
-				<select id="ram">
-					<option value="2">2 GB</option>
-					<option value="3" selected>3 GB</option>
-					<option value="4">4 GB</option>
-					<option value="5">5 GB</option>
-					<option value="6">6 GB</option>
-					<option value="8">8 GB</option>
-				</select>
 			</label>
 		</div>
 
@@ -56,28 +44,34 @@
 		<p class="status" id="status">Bereit</p>
 	</section>
 
+	<!-- Modpacks -->
 	<section class="view" id="view-packs">
-		<div class="packs-head">
+		<div class="head">
 			<h2>Modpacks</h2>
-			<div class="row">
-				<select id="profile-packs"></select>
-				<button id="delete-pack" class="ghost">Löschen</button>
-			</div>
 		</div>
 
 		<div class="row new-pack">
-			<input id="new-name" type="text" maxlength="40" placeholder="Neues Modpack, z. B. PvP">
+			<input id="new-name" type="text" maxlength="40" placeholder="Name des neuen Modpacks, z. B. PvP">
+			<select id="new-version" title="Minecraft-Version"></select>
 			<button id="create-pack" class="solid">Erstellen</button>
 		</div>
 
-		<div class="columns">
-			<div class="col">
-				<h3>Installierte Mods</h3>
-				<div class="list" id="installed"></div>
-				<p class="hint">Fabric API und die RLX-Mod sind in jedem Modpack automatisch dabei.</p>
-			</div>
+		<div class="list" id="pack-list"></div>
+		<p class="status" id="packs-status"></p>
+	</section>
 
-			<div class="col">
+	<!-- Mods -->
+	<section class="view" id="view-mods">
+		<div class="head">
+			<h2>Mods</h2>
+			<div class="row center">
+				<span class="muted">Hinzufügen zu</span>
+				<select id="profile-mods"></select>
+			</div>
+		</div>
+
+		<div class="columns">
+			<div class="col wide">
 				<h3>Mods von Modrinth</h3>
 				<div class="row">
 					<input id="search" type="text" placeholder="Mods auf Modrinth suchen …">
@@ -91,9 +85,44 @@
 				</div>
 				<div class="list" id="results"></div>
 			</div>
+
+			<div class="col">
+				<h3>Installiert</h3>
+				<div class="list" id="installed"></div>
+				<p class="hint" id="core-hint">Fabric API ist in jedem Modpack automatisch dabei.</p>
+			</div>
+		</div>
+		<p class="status" id="mods-status"></p>
+	</section>
+
+	<!-- Einstellungen -->
+	<section class="view" id="view-settings">
+		<div class="head">
+			<h2>Einstellungen</h2>
 		</div>
 
-		<p class="status" id="packs-status"></p>
+		<div class="block">
+			<h3>Arbeitsspeicher</h3>
+			<div class="chips" id="ram-chips"></div>
+			<p class="hint">Bei 8 GB Arbeitsspeicher im PC sind 3 bis 4 GB für Minecraft am besten.</p>
+		</div>
+
+		<div class="block">
+			<h3>Farbe</h3>
+			<div class="chips" id="swatches"></div>
+			<label class="field inline">
+				Eigene Farbe
+				<input type="color" id="accent-custom" value="#7c5cff">
+			</label>
+		</div>
+
+		<div class="block">
+			<h3>Dateien</h3>
+			<div class="row">
+				<button id="open-root" class="ghost">Launcher-Ordner öffnen</button>
+				<button id="open-log" class="ghost">Log öffnen</button>
+			</div>
+		</div>
 	</section>
 
 	<script src="renderer.js"></script>

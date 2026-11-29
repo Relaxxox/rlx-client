@@ -2,11 +2,13 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("rlx", {
 	getSettings: () => ipcRenderer.invoke("settings"),
+	saveSettings: (patch) => ipcRenderer.invoke("settings:save", patch),
+	listVersions: () => ipcRenderer.invoke("versions:list"),
 	listProfiles: () => ipcRenderer.invoke("profiles:list"),
-	createProfile: (name) => ipcRenderer.invoke("profiles:create", name),
+	createProfile: (name, mcVersion) => ipcRenderer.invoke("profiles:create", name, mcVersion),
 	selectProfile: (id) => ipcRenderer.invoke("profiles:select", id),
 	deleteProfile: (id) => ipcRenderer.invoke("profiles:delete", id),
-	searchMods: (query, sort) => ipcRenderer.invoke("mods:search", query, sort),
+	searchMods: (query, sort, mcVersion) => ipcRenderer.invoke("mods:search", query, sort, mcVersion),
 	openMod: (slug) => ipcRenderer.invoke("open-mod", slug),
 	addMod: (profileId, projectId) => ipcRenderer.invoke("mods:add", profileId, projectId),
 	toggleMod: (profileId, projectId) => ipcRenderer.invoke("mods:toggle", profileId, projectId),
