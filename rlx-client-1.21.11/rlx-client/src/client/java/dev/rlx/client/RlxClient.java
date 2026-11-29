@@ -2,7 +2,8 @@ package dev.rlx.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.rlx.client.hud.RlxHud;
-import dev.rlx.client.screen.RlxMenuScreen;
+import dev.rlx.client.screen.HudEditorScreen;
+import dev.rlx.client.screen.PauseMenuHook;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -24,6 +25,10 @@ public class RlxClient implements ClientModInitializer {
 
 	private static KeyMapping openMenuKey;
 
+	public static KeyMapping menuKey() {
+		return openMenuKey;
+	}
+
 	@Override
 	public void onInitializeClient() {
 		RlxConfig.load();
@@ -36,11 +41,14 @@ public class RlxClient implements ClientModInitializer {
 				category
 		));
 
+		RlxFeature.register(category);
 		RlxHud.register();
+		PauseMenuHook.register();
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			RlxFeature.tick(client);
 			while (openMenuKey.consumeClick()) {
-				client.setScreen(new RlxMenuScreen(client.screen));
+				client.setScreen(new HudEditorScreen(client.screen));
 			}
 		});
 

@@ -1,10 +1,14 @@
 {
 	"key.category.rlxclient.main": "RLX Client",
-	"key.rlxclient.open_menu": "RLX-Menü öffnen",
-	"rlxclient.menu.title": "RLX Client",
+	"key.rlxclient.open_menu": "RLX-Optionen öffnen",
+	"key.rlxclient.fullbright": "Fullbright",
+	"key.rlxclient.zoom": "Zoom",
+	"rlxclient.menu.title": "RLX Options",
 	"rlxclient.option.hud": "HUD",
 	"rlxclient.option.fps": "FPS",
 	"rlxclient.option.cps": "CPS",
 	"rlxclient.option.ping": "Ping",
-	"rlxclient.option.coords": "Koordinaten"
+	"rlxclient.option.coords": "Koordinaten",
+	"rlxclient.option.armor": "Armor-HUD",
+	"rlxclient.option.armor_durability": "Rüstungs-Haltbarkeit"
 }
