@@ -21,6 +21,7 @@
 			</button>
 			<div class="menu" id="acc-menu" hidden>
 				<button data-act="switch">Account wechseln</button>
+				<button data-act="logout">Abmelden</button>
 			</div>
 		</div>
 
@@ -66,6 +67,19 @@
 
 			<div class="progress" id="bar"><div class="fill" id="fill"></div></div>
 			<p class="status" id="status">Bereit</p>
+
+			<div class="crash" id="crash" hidden>
+				<div class="crash-title" id="crash-title"></div>
+				<div class="crash-reason" id="crash-reason"></div>
+				<div class="crash-hint" id="crash-hint"></div>
+				<pre class="crash-details" id="crash-details"></pre>
+				<div class="row center">
+					<button class="ghost" id="crash-copy">Details kopieren</button>
+					<button class="ghost" id="crash-log">Log öffnen</button>
+					<button class="ghost" id="crash-report">Crash-Report</button>
+					<button class="ghost" id="crash-close">Schließen</button>
+				</div>
+			</div>
 		</div>
 	</section>
 
@@ -133,6 +147,7 @@
 				<div class="kv"><span>Version</span><span class="pill" id="pack-version">1.21.11</span></div>
 				<div class="kv"><span>Loader</span><span class="pill">Fabric</span></div>
 				<div class="kv"><span>RLX Client</span><span class="pill" id="pack-rlx">aktiv</span></div>
+				<div class="kv"><span>Spielzeit</span><span class="pill" id="pack-time">0 Min.</span></div>
 				<div class="kv"><span>Inhalt</span><span class="pill" id="pack-count">0</span></div>
 				<button id="pack-launch" class="play side-play">LAUNCH GAME</button>
 				<p class="status" id="pack-status"></p>
@@ -233,6 +248,9 @@
 			</div>
 		</div>
 	</section>
+
+	<div class="ctx" id="ctx" hidden></div>
+	<div class="modal" id="modal" hidden></div>
 
 	<script src="renderer.js"></script>
 </body>

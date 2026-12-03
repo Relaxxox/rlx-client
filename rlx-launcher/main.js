@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, screen, dialog } = require("electron");
+const { app, BrowserWindow, ipcMain, shell, screen, dialog, safeStorage } = require("electron");
 const os = require("os");
 const path = require("path");
 const fs = require("fs");
@@ -458,23 +458,174 @@ function accountInfo() {
 	return { name: mcAuth.profile.name, uuid: mcAuth.profile.id };
 }
 
-async function login(force) {
-	if (mcAuth && !force) return mcAuth;
-	status("Microsoft-Anmeldung …");
+const TOKEN_FILE = path.join(ROOT, "account.dat");
+let xboxAuth = null;
+
+async function getAuthClass() {
 	const msmc = await import("msmc");
 	const Auth = msmc.Auth || (msmc.default && msmc.default.Auth);
 	if (!Auth) throw new Error("msmc konnte nicht geladen werden.");
+	return Auth;
+}
 
-	const authManager = new Auth("select_account");
-	const xbox = await authManager.launch("electron", { width: 520, height: 700 });
+/** Anmeldung verschluesselt speichern (Windows: an dein Benutzerkonto gebunden). */
+function storeToken(token) {
+	try {
+		if (!token || !safeStorage.isEncryptionAvailable()) return;
+		fs.mkdirSync(ROOT, { recursive: true });
+		fs.writeFileSync(TOKEN_FILE, safeStorage.encryptString(String(token)));
+	} catch (err) {
+		log(`Anmeldung konnte nicht gespeichert werden: ${err}`);
+	}
+}
+
+function readToken() {
+	try {
+		if (!fs.existsSync(TOKEN_FILE) || !safeStorage.isEncryptionAvailable()) return null;
+		return safeStorage.decryptString(fs.readFileSync(TOKEN_FILE));
+	} catch {
+		return null;
+	}
+}
+
+function forgetToken() {
+	try {
+		fs.unlinkSync(TOKEN_FILE);
+	} catch {
+		/* war nicht da */
+	}
+}
+
+function rememberLogin(xbox) {
+	if (xbox && typeof xbox.save === "function") storeToken(xbox.save());
+}
+
+/** Beim Start: gespeicherten Account automatisch wiederherstellen. */
+async function restoreLogin() {
+	const token = readToken();
+	if (!token) return;
+	try {
+		status("Account wird wiederhergestellt …");
+		const Auth = await getAuthClass();
+		const xbox = await new Auth("select_account").refresh(token);
+		const minecraft = await xbox.getMinecraft();
+		xboxAuth = xbox;
+		mcAuth = minecraft;
+		rememberLogin(xbox);
+		send("account", accountInfo());
+		status("Bereit");
+	} catch (err) {
+		log(`Auto-Anmeldung fehlgeschlagen: ${err && err.message ? err.message : err}`);
+		status("Bitte neu anmelden.");
+	}
+}
+
+async function login(force) {
+	if (mcAuth && !force) {
+		// Sitzung noch gueltig? Sonst still erneuern.
+		try {
+			if (typeof mcAuth.validate === "function" && !(await mcAuth.validate())) {
+				const token = readToken();
+				if (token) {
+					const Auth = await getAuthClass();
+					xboxAuth = await new Auth("select_account").refresh(token);
+					mcAuth = await xboxAuth.getMinecraft();
+					rememberLogin(xboxAuth);
+				}
+			}
+		} catch (err) {
+			log(`Sitzung konnte nicht erneuert werden: ${err}`);
+			mcAuth = null;
+		}
+		if (mcAuth) return mcAuth;
+	}
+	status("Microsoft-Anmeldung …");
+	const Auth = await getAuthClass();
+	const xbox = await new Auth("select_account").launch("electron", { width: 520, height: 700 });
 	const minecraft = await xbox.getMinecraft();
+	xboxAuth = xbox;
 	mcAuth = minecraft;
+	rememberLogin(xbox);
 	send("account", accountInfo());
 	status("Bereit");
 	return mcAuth;
 }
 
+// ---------- Absturz-Analyse ----------
+
+function latestCrashReport(profileId, since) {
+	try {
+		const dir = path.join(profileDir(profileId), "crash-reports");
+		const files = fs
+			.readdirSync(dir)
+			.filter((f) => f.endsWith(".txt"))
+			.map((f) => ({ f, t: fs.statSync(path.join(dir, f)).mtimeMs }))
+			.filter((x) => x.t >= since - 5000)
+			.sort((a, b) => b.t - a.t);
+		return files.length ? path.join(dir, files[0].f) : null;
+	} catch {
+		return null;
+	}
+}
+
+function analyzeCrash(lines, profileId, since, code) {
+	const report = latestCrashReport(profileId, since);
+	let reportText = "";
+	if (report) {
+		try {
+			reportText = fs.readFileSync(report, "utf8").slice(0, 8000);
+		} catch {
+			/* egal */
+		}
+	}
+	const text = lines.join("\n") + "\n" + reportText;
+	const pick = (re) => {
+		const hit = text.split("\n").find((l) => re.test(l));
+		return hit ? hit.trim() : "";
+	};
+
+	let title = `Minecraft ist abgestürzt (Code ${code})`;
+	let reason = "";
+	let hint = "Öffne den Log oder kopiere die Details und schicke sie, dann kann man den Fehler genau finden.";
+
+	if (/Incompatible mods found|requires .* of mod|depends on|Could not find required mod|Mod resolution/i.test(text)) {
+		title = "Mod-Konflikt oder fehlende Abhängigkeit";
+		reason = pick(/requires|depends on|Could not find required|Incompatible/i);
+		hint = "Eine Mod passt nicht zu Minecraft oder braucht eine andere Mod. Entferne die zuletzt hinzugefügte Mod im Modpack.";
+	} else if (/OutOfMemoryError|Could not reserve enough space|There is insufficient memory/i.test(text)) {
+		title = "Zu wenig Arbeitsspeicher";
+		reason = pick(/OutOfMemoryError|Could not reserve|insufficient memory/i);
+		hint = "Stelle in den Einstellungen mehr RAM ein (bei 8 GB PC höchstens 4 bis 5 GB) und schließe andere Programme.";
+	} else if (/UnsupportedClassVersionError|class file version/i.test(text)) {
+		title = "Falsche Java-Version";
+		reason = pick(/UnsupportedClassVersionError|class file version/i);
+		hint = "Eine Mod braucht eine neuere Java-Version als der Launcher nutzt.";
+	} else if (/GLFW error|Pixel format not accepted|OpenGL|GL_INVALID|WGL/i.test(text)) {
+		title = "Grafik-Fehler";
+		reason = pick(/GLFW error|Pixel format|OpenGL|GL_INVALID|WGL/i);
+		hint = "Aktualisiere deinen Grafiktreiber (NVIDIA, AMD oder Intel) und starte neu.";
+	} else {
+		const suspects = reportText.match(/Suspected Mods?:\s*\n([\s\S]*?)\n\n/i);
+		const desc = pick(/^Description:/i) || pick(/Exception|Error/);
+		reason = desc;
+		if (suspects) {
+			const mod = suspects[1].trim().split("\n")[0].trim();
+			if (mod && !/^none/i.test(mod)) {
+				title = "Absturz durch eine Mod";
+				hint = `Verdächtige Mod: ${mod}. Schalte sie im Modpack aus oder entferne sie.`;
+			}
+		}
+		const cause = pick(/^Caused by:/i);
+		if (cause) reason = reason ? `${reason} · ${cause}` : cause;
+	}
+
+	const details = (reportText ? reportText.split("\n").slice(0, 40).join("\n") : lines.slice(-40).join("\n")).slice(0, 4000);
+	return { title, reason: reason.slice(0, 300), hint, details, report };
+}
+
 // ---------- Spiel starten ----------
+
+
 
 async function play(profileId, ramGb) {
 	if (busy) return;
@@ -495,6 +646,39 @@ async function play(profileId, ramGb) {
 		status(`Minecraft ${profile.mcVersion} wird gestartet (${profile.name}) …`);
 		send("progress", null);
 
+		const gameLines = [];
+		const startedAt = Date.now();
+		let track = null;
+		const flush = () => {
+			if (!track) return;
+			const now = Date.now();
+			const delta = Math.round((now - track.last) / 1000);
+			track.last = now;
+			if (delta <= 0) return;
+			const d = loadProfiles();
+			const p = d.profiles.find((x) => x.id === profile.id);
+			if (p) {
+				p.playSeconds = (p.playSeconds || 0) + delta;
+				saveProfiles(d);
+			}
+		};
+		const startTrack = () => {
+			if (track) return;
+			const d = loadProfiles();
+			const p = d.profiles.find((x) => x.id === profile.id);
+			if (p) {
+				p.sessions = (p.sessions || 0) + 1;
+				p.lastPlayed = Date.now();
+				saveProfiles(d);
+			}
+			track = { last: Date.now(), timer: setInterval(flush, 30000) };
+		};
+		const stopTrack = () => {
+			if (!track) return;
+			flush();
+			clearInterval(track.timer);
+			track = null;
+		};
 		const launcher = new Client();
 		launcher.on("progress", (e) => {
 			if (e && e.total) send("progress", e.task / e.total);
@@ -503,16 +687,23 @@ async function play(profileId, ramGb) {
 		launcher.on("debug", (e) => log(`[debug] ${e}`));
 		launcher.on("data", (e) => {
 			log(`[game] ${e}`);
+			startTrack();
+			gameLines.push(String(e).trimEnd());
+			if (gameLines.length > 500) gameLines.shift();
 			send("state", "running");
 			send("status", "Minecraft läuft");
 			send("progress", 0);
 		});
 		launcher.on("close", (code) => {
+			stopTrack();
 			log(`Spiel beendet (Code ${code})`);
 			busy = false;
 			send("state", "idle");
 			send("status", code === 0 ? "Bereit" : `Spiel beendet (Code ${code}). Siehe Log.`);
 			send("progress", 0);
+			if (code !== 0 && code !== null && code !== undefined) {
+				send("crash", analyzeCrash(gameLines, profile.id, startedAt, code));
+			}
 		});
 
 		fs.mkdirSync(profileDir(profile.id), { recursive: true });
@@ -680,6 +871,13 @@ handle("account:login", async () => {
 	await login(false);
 	return accountInfo();
 });
+handle("account:logout", () => {
+	forgetToken();
+	mcAuth = null;
+	xboxAuth = null;
+	send("account", null);
+	return null;
+});
 handle("account:switch", async () => {
 	await login(true);
 	return accountInfo();
@@ -761,10 +959,19 @@ ipcMain.handle("open-folder", (_e, profileId) => {
 	return shell.openPath(dir);
 });
 
+ipcMain.handle("open-crash", (_e, p) => {
+	const target = path.resolve(String(p || ""));
+	if (target.startsWith(path.resolve(ROOT) + path.sep) && fs.existsSync(target)) return shell.openPath(target);
+	return "";
+});
+
 ipcMain.handle("open-log", () => {
 	if (fs.existsSync(LOG_FILE)) return shell.openPath(LOG_FILE);
 	return "";
 });
 
-app.whenReady().then(createWindow);
+app.whenReady().then(() => {
+	createWindow();
+	restoreLogin();
+});
 app.on("window-all-closed", () => app.quit());

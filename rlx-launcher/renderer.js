@@ -32,6 +32,18 @@ function formatDownloads(n) {
 	return String(n);
 }
 
+function fmtTime(sec) {
+	const mins = Math.floor((sec || 0) / 60);
+	const h = Math.floor(mins / 60);
+	const mm = mins % 60;
+	return h > 0 ? `${h} Std. ${mm} Min.` : `${mm} Min.`;
+}
+
+function fmtDate(ts) {
+	if (!ts) return "noch nie";
+	return new Date(ts).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" });
+}
+
 function current() {
 	return state.profiles.find((p) => p.id === state.selected) || state.profiles[0];
 }
@@ -100,7 +112,11 @@ function renderPacks() {
 	for (const p of state.profiles) {
 		const active = p.id === state.selected;
 		const row = el("div", "item card clickable" + (active ? " active" : ""));
-		row.title = "Öffnen";
+		row.title = "Öffnen (Rechtsklick: Menü)";
+		row.addEventListener("contextmenu", (e) => {
+			e.preventDefault();
+			showContext(e.clientX, e.clientY, p);
+		});
 		row.addEventListener("click", (e) => {
 			if (e.target.closest("button")) return;
 			openPack(p.id);
@@ -108,7 +124,7 @@ function renderPacks() {
 
 		const info = el("div", "info");
 		info.appendChild(el("div", "title", p.name));
-		info.appendChild(el("div", "desc", `Minecraft ${p.mcVersion} · ${p.mods.length} Mods`));
+		info.appendChild(el("div", "desc", `Minecraft ${p.mcVersion} · ${p.mods.length} Mods · ${fmtTime(p.playSeconds)}`));
 		row.appendChild(info);
 
 		const select = el("button", active ? "solid small" : "ghost", active ? "Aktiv" : "Auswählen");
@@ -276,6 +292,7 @@ function renderPackDetail() {
 		}
 	}
 	const shown = rows.filter((r) => !q || r.title.toLowerCase().includes(q));
+	$("pack-time").textContent = fmtTime(p.playSeconds);
 	$("pack-count").textContent = String(rows.filter((r) => !r.locked).length);
 
 	const list = $("pack-content");
@@ -561,6 +578,7 @@ window.rlx.onState((s) => {
 	playBtn.disabled = busy;
 	playBtn.textContent = s === "running" ? "LÄUFT …" : s === "busy" ? "BITTE WARTEN …" : "LAUNCH GAME";
 	if (s === "idle") {
+		refresh();
 		bar.classList.remove("indeterminate");
 		fill.style.width = "0%";
 	}
@@ -601,7 +619,10 @@ $("acc-chip").addEventListener("click", () => {
 
 menu.addEventListener("click", (e) => {
 	const act = e.target.dataset && e.target.dataset.act;
-	if (act === "switch") doLogin(() => window.rlx.switchAccount());
+	if (act === "logout") {
+		menu.hidden = true;
+		window.rlx.logout();
+	} else if (act === "switch") doLogin(() => window.rlx.switchAccount());
 });
 
 document.addEventListener("click", (e) => {
@@ -639,3 +660,95 @@ async function init() {
 }
 
 init();
+
+// ---------- Absturz-Anzeige ----------
+
+let lastCrash = null;
+
+window.rlx.onCrash((c) => {
+	lastCrash = c;
+	$("crash-title").textContent = c.title;
+	$("crash-reason").textContent = c.reason || "Kein einzelner Fehler erkannt.";
+	$("crash-hint").textContent = c.hint;
+	$("crash-details").textContent = c.details;
+	$("crash-report").hidden = !c.report;
+	$("crash").hidden = false;
+	showView("play");
+});
+
+$("crash-close").addEventListener("click", () => {
+	$("crash").hidden = true;
+});
+$("crash-log").addEventListener("click", () => window.rlx.openLog());
+$("crash-report").addEventListener("click", () => {
+	if (lastCrash && lastCrash.report) window.rlx.openCrash(lastCrash.report);
+});
+$("crash-copy").addEventListener("click", async () => {
+	if (!lastCrash) return;
+	const text = `${lastCrash.title}\n${lastCrash.reason}\n\n${lastCrash.details}`;
+	try {
+		await navigator.clipboard.writeText(text);
+		$("crash-copy").textContent = "Kopiert!";
+	} catch {
+		$("crash-copy").textContent = "Kopieren fehlgeschlagen";
+	}
+	setTimeout(() => ($("crash-copy").textContent = "Details kopieren"), 1800);
+});
+
+playBtn.addEventListener("click", () => {
+	$("crash").hidden = true;
+});
+
+// ---------- Kontextmenue (Rechtsklick auf Modpack) ----------
+
+const ctx = $("ctx");
+const modal = $("modal");
+
+function showContext(x, y, p) {
+	ctx.textContent = "";
+	const items = [
+		["Spielzeit", () => showPlaytime(p)],
+		["Öffnen", () => openPack(p.id)],
+		["Ordner öffnen", () => window.rlx.openFolder(p.id)],
+	];
+	for (const [label, fn] of items) {
+		const b = el("button", "", label);
+		b.addEventListener("click", () => {
+			ctx.hidden = true;
+			fn();
+		});
+		ctx.appendChild(b);
+	}
+	ctx.style.left = Math.min(x, window.innerWidth - 190) + "px";
+	ctx.style.top = Math.min(y, window.innerHeight - 130) + "px";
+	ctx.hidden = false;
+}
+
+function showPlaytime(p) {
+	modal.textContent = "";
+	const card = el("div", "modal-card");
+	card.appendChild(el("h2", "", p.name));
+	for (const [k, v] of [
+		["Spielzeit", fmtTime(p.playSeconds)],
+		["Zuletzt gespielt", fmtDate(p.lastPlayed)],
+		["Sessions", String(p.sessions || 0)],
+	]) {
+		const row = el("div", "kv big");
+		row.appendChild(el("span", "", k));
+		row.appendChild(el("span", "pill", v));
+		card.appendChild(row);
+	}
+	const close = el("button", "solid", "Schließen");
+	close.addEventListener("click", () => (modal.hidden = true));
+	card.appendChild(close);
+	modal.appendChild(card);
+	modal.hidden = false;
+}
+
+modal.addEventListener("click", (e) => {
+	if (e.target === modal) modal.hidden = true;
+});
+document.addEventListener("click", () => (ctx.hidden = true));
+document.addEventListener("contextmenu", (e) => {
+	if (!e.target.closest(".item.card")) ctx.hidden = true;
+});

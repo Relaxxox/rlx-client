@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld("rlx", {
 	removeExtra: (profileId, projectId) => ipcRenderer.invoke("extras:remove", profileId, projectId),
 	getAccount: () => ipcRenderer.invoke("account:get"),
 	login: () => ipcRenderer.invoke("account:login"),
+	logout: () => ipcRenderer.invoke("account:logout"),
 	switchAccount: () => ipcRenderer.invoke("account:switch"),
 	openLink: (key) => ipcRenderer.invoke("link", key),
 	toggleMod: (profileId, projectId) => ipcRenderer.invoke("mods:toggle", profileId, projectId),
@@ -28,5 +29,7 @@ contextBridge.exposeInMainWorld("rlx", {
 	onStatus: (cb) => ipcRenderer.on("status", (_e, v) => cb(v)),
 	onProgress: (cb) => ipcRenderer.on("progress", (_e, v) => cb(v)),
 	onState: (cb) => ipcRenderer.on("state", (_e, v) => cb(v)),
+	onCrash: (cb) => ipcRenderer.on("crash", (_e, v) => cb(v)),
+	openCrash: (p) => ipcRenderer.invoke("open-crash", p),
 	onAccount: (cb) => ipcRenderer.on("account", (_e, v) => cb(v)),
 });

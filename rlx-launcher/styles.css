@@ -529,3 +529,18 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 22p
 .side { background: linear-gradient(180deg, var(--panel), color-mix(in srgb, var(--accent) 12%, var(--bg))); }
 
 .logo { width: 26px; height: 26px; image-rendering: pixelated; }
+
+/* ---------- Absturz-Anzeige ---------- */
+.crash { margin-top: 18px; width: 100%; max-width: 560px; text-align: left; padding: 16px 18px; background: color-mix(in srgb, var(--danger) 10%, var(--panel)); border: 1px solid var(--danger); border-radius: 14px; }
+.crash-title { font-size: 16px; font-weight: 800; color: var(--danger); margin-bottom: 6px; }
+.crash-reason { font-size: 13px; margin-bottom: 8px; word-break: break-word; user-select: text; }
+.crash-hint { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+.crash-details { max-height: 130px; overflow: auto; font-size: 11px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin-bottom: 10px; white-space: pre-wrap; word-break: break-all; user-select: text; }
+
+/* ---------- Kontextmenue + Spielzeit ---------- */
+.ctx { position: fixed; z-index: 50; min-width: 170px; display: flex; flex-direction: column; background: var(--panel-2); border: 1px solid var(--accent); border-radius: 12px; padding: 6px; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5); }
+.ctx button { background: transparent; color: var(--text); border: none; text-align: left; padding: 9px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+.ctx button:hover { background: color-mix(in srgb, var(--accent) 25%, transparent); }
+.modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(0, 0, 0, 0.55); }
+.modal-card { min-width: 320px; padding: 24px; background: var(--panel); border: 1px solid var(--accent); border-radius: 16px; display: flex; flex-direction: column; gap: 14px; }
+.kv.big { font-size: 14px; }
