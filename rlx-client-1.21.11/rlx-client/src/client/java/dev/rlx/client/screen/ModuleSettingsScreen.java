@@ -57,6 +57,11 @@ public class ModuleSettingsScreen extends Screen {
 		if (m == RlxModule.ARMOR) {
 			s.toggle("Durability", () -> RlxConfig.armorDurability, () -> RlxConfig.armorDurability = !RlxConfig.armorDurability);
 		}
+		if (m == RlxModule.KEYS) {
+			s.toggle("Mouse buttons", () -> RlxConfig.keysMouse, () -> RlxConfig.keysMouse = !RlxConfig.keysMouse);
+			s.toggle("Space bar", () -> RlxConfig.keysSpace, () -> RlxConfig.keysSpace = !RlxConfig.keysSpace);
+			s.colors("Pressed color", () -> RlxConfig.keysColor, v -> RlxConfig.keysColor = v);
+		}
 		s.action("Reset position & size", () -> {
 			boolean on = m.on;
 			m.reset();

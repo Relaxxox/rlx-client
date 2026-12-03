@@ -97,6 +97,7 @@ public class RlxMenuScreen extends Screen {
 				l.add(module(RlxModule.PING));
 				l.add(module(RlxModule.COORDS));
 				l.add(module(RlxModule.ARMOR));
+				l.add(module(RlxModule.KEYS));
 				l.add(armorDurability());
 				l.add(feature(RlxFeature.FULLBRIGHT));
 				l.add(feature(RlxFeature.ZOOM));

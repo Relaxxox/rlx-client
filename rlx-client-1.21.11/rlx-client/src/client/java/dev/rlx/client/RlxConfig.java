@@ -31,6 +31,9 @@ public final class RlxConfig {
 	public static boolean crosshairPixelMode = false;
 	public static int[] crosshairPixels = defaultPixels();
 
+	public static boolean keysMouse = true;
+	public static boolean keysSpace = true;
+	public static int keysColor = 0xFF7C5CFF;
 	public static boolean borderless = false;
 	public static int menuOpacity = 10;
 	public static int menuTheme = 0;
@@ -75,6 +78,9 @@ public final class RlxConfig {
 		int zoomSmoothness = 3;
 		boolean crosshairPixelMode = false;
 		int[] crosshairPixels = null;
+		boolean keysMouse = true;
+		boolean keysSpace = true;
+		int keysColor = 0xFF7C5CFF;
 		boolean borderless = false;
 		int menuOpacity = 10;
 		int menuTheme = 0;
@@ -111,6 +117,9 @@ public final class RlxConfig {
 			zoomSmoothness = Math.max(1, Math.min(5, d.zoomSmoothness));
 			crosshairPixelMode = d.crosshairPixelMode;
 			borderless = d.borderless;
+			keysMouse = d.keysMouse;
+			keysSpace = d.keysSpace;
+			keysColor = d.keysColor;
 			menuOpacity = Math.max(1, Math.min(10, d.menuOpacity));
 			menuTheme = Math.max(0, Math.min(Theme.THEMES.length - 1, d.menuTheme));
 			winX = d.winX;
@@ -151,6 +160,9 @@ public final class RlxConfig {
 		d.zoomSmoothness = zoomSmoothness;
 		d.crosshairPixelMode = crosshairPixelMode;
 		d.borderless = borderless;
+		d.keysMouse = keysMouse;
+		d.keysSpace = keysSpace;
+		d.keysColor = keysColor;
 		d.menuOpacity = menuOpacity;
 		d.menuTheme = menuTheme;
 		d.winX = winX;

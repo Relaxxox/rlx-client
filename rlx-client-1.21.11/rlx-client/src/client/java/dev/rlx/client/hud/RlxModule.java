@@ -13,7 +13,8 @@ public enum RlxModule {
 	CPS("cps", "CPS", 6, 28, true),
 	PING("ping", "Ping", 6, 50, false),
 	COORDS("coords", "Coordinates", 6, 72, false),
-	ARMOR("armor", "Armor HUD", 6, 96, true);
+	ARMOR("armor", "Armor HUD", 6, 96, true),
+	KEYS("keys", "Keystrokes", 6, 150, false);
 
 	private static final int PANEL_COLOR = 0x8C101018;
 	private static final int TEXT_COLOR = 0xFFFFFFFF;
@@ -53,6 +54,9 @@ public enum RlxModule {
 
 	/** Breite ohne Skalierung. */
 	public int width(Minecraft client) {
+		if (this == KEYS) {
+			return 70;
+		}
 		if (this == ARMOR) {
 			int text = RlxConfig.armorDurability ? 4 + client.font.width("0000") : 0;
 			return 8 + 16 + text + 4;
@@ -62,6 +66,18 @@ public enum RlxModule {
 
 	/** Hoehe ohne Skalierung. */
 	public int height(Minecraft client) {
+		if (this == KEYS) {
+			int h = 46;
+			int y = 48;
+			if (RlxConfig.keysMouse) {
+				h = y + 22;
+				y += 24;
+			}
+			if (RlxConfig.keysSpace) {
+				h = y + 14;
+			}
+			return h;
+		}
 		if (this == ARMOR) {
 			return ARMOR_SLOTS.length * ROW_HEIGHT + 2;
 		}
@@ -84,7 +100,7 @@ public enum RlxModule {
 			case COORDS -> client.player == null
 					? "XYZ  0 64 0"
 					: "XYZ  " + client.player.getBlockX() + " " + client.player.getBlockY() + " " + client.player.getBlockZ();
-			case ARMOR -> "";
+			case ARMOR, KEYS -> "";
 		};
 	}
 
@@ -95,6 +111,8 @@ public enum RlxModule {
 		graphics.pose().scale(scale, scale);
 		if (this == ARMOR) {
 			drawArmor(graphics, client);
+		} else if (this == KEYS) {
+			drawKeys(graphics, client);
 		} else {
 			int w = width(client);
 			int h = height(client);
@@ -103,6 +121,34 @@ public enum RlxModule {
 			graphics.drawString(client.font, text(client), 8, 5, TEXT_COLOR, false);
 		}
 		graphics.pose().popMatrix();
+	}
+
+	private void drawKeys(GuiGraphics g, Minecraft c) {
+		boolean play = c.screen == null && c.player != null;
+		var o = c.options;
+		key(g, c, 24, 0, 22, 22, "W", play && o.keyUp.isDown());
+		key(g, c, 0, 24, 22, 22, "A", play && o.keyLeft.isDown());
+		key(g, c, 24, 24, 22, 22, "S", play && o.keyDown.isDown());
+		key(g, c, 48, 24, 22, 22, "D", play && o.keyRight.isDown());
+		int y = 48;
+		if (RlxConfig.keysMouse) {
+			key(g, c, 0, y, 34, 22, "LMB", play && o.keyAttack.isDown());
+			key(g, c, 36, y, 34, 22, "RMB", play && o.keyUse.isDown());
+			y += 24;
+		}
+		if (RlxConfig.keysSpace) {
+			boolean down = play && o.keyJump.isDown();
+			key(g, c, 0, y, 70, 14, "", down);
+			g.fill(35 - 15, y + 6, 35, y + 8, down ? 0xFFFFFFFF : RlxClient.ACCENT);
+			g.fill(35, y + 6, 35 + 15, y + 8, down ? 0xFFFFFFFF : 0xFF4F8CFF);
+		}
+	}
+
+	private void key(GuiGraphics g, Minecraft c, int x, int y, int w, int h, String label, boolean down) {
+		g.fill(x, y, x + w, y + h, down ? RlxConfig.keysColor : PANEL_COLOR);
+		if (!label.isEmpty()) {
+			g.drawString(c.font, label, x + (w - c.font.width(label)) / 2, y + (h - 8) / 2, TEXT_COLOR, false);
+		}
 	}
 
 	private void drawArmor(GuiGraphics graphics, Minecraft client) {
