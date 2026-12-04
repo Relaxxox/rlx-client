@@ -1,5 +1,6 @@
 const { app, BrowserWindow, ipcMain, shell, screen, dialog, safeStorage } = require("electron");
 const os = require("os");
+const crypto = require("crypto");
 const path = require("path");
 const fs = require("fs");
 const { execFile } = require("child_process");
@@ -551,6 +552,68 @@ async function login(force) {
 	return mcAuth;
 }
 
+// ---------- Mod-Updates (ueber Datei-Hashes bei Modrinth) ----------
+
+async function postJson(url, body) {
+	const res = await fetch(url, {
+		method: "POST",
+		headers: { ...UA, "Content-Type": "application/json" },
+		body: JSON.stringify(body),
+	});
+	if (!res.ok) throw new Error(`Anfrage fehlgeschlagen (${res.status})`);
+	return res.json();
+}
+
+function sha1Of(file) {
+	return crypto.createHash("sha1").update(fs.readFileSync(file)).digest("hex");
+}
+
+/** Liefert [{ filename, title, newVersion }] fuer Mods, zu denen es eine neuere Version gibt. */
+async function findUpdates(profile) {
+	const byHash = new Map();
+	for (const mod of profile.mods) {
+		const file = modPath(profile, mod);
+		if (!fs.existsSync(file)) continue;
+		try {
+			byHash.set(sha1Of(file), mod);
+		} catch {
+			/* Datei nicht lesbar */
+		}
+	}
+	if (byHash.size === 0) return [];
+	const result = await postJson("https://api.modrinth.com/v2/version_files/update", {
+		hashes: [...byHash.keys()],
+		algorithm: "sha1",
+		loaders: ["fabric"],
+		game_versions: [profile.mcVersion],
+	});
+	const out = [];
+	for (const [hash, mod] of byHash) {
+		const ver = result[hash];
+		if (!ver) continue;
+		const same = (ver.files || []).some((f) => f.hashes && f.hashes.sha1 === hash);
+		if (!same) out.push({ filename: mod.filename, title: mod.title, newVersion: ver.version_number, _ver: ver });
+	}
+	return out;
+}
+
+async function applyUpdate(profile, filename) {
+	const list = await findUpdates(profile);
+	const hit = list.find((u) => u.filename === filename);
+	if (!hit) return false;
+	const mod = profile.mods.find((x) => x.filename === filename);
+	const file = hit._ver.files.find((f) => f.primary) || hit._ver.files[0];
+	const modsDir = profileModsDir(profile.id);
+	const newName = path.basename(file.filename);
+	status(`${mod.title} wird aktualisiert …`);
+	await download(file.url, path.join(modsDir, newName));
+	const old = modPath(profile, mod);
+	if (newName !== mod.filename && fs.existsSync(old)) fs.unlinkSync(old);
+	mod.filename = newName;
+	if (!mod.enabled) fs.renameSync(path.join(modsDir, newName), path.join(modsDir, newName + ".disabled"));
+	return true;
+}
+
 // ---------- Absturz-Analyse ----------
 
 function latestCrashReport(profileId, since) {
@@ -871,6 +934,26 @@ handle("account:login", async () => {
 	await login(false);
 	return accountInfo();
 });
+handle("updates:check", async (profileId) => {
+	const data = loadProfiles();
+	const list = await findUpdates(findProfile(data, profileId));
+	return list.map((u) => ({ filename: u.filename, title: u.title, newVersion: u.newVersion }));
+});
+
+handle("updates:apply", async (profileId, filename) => {
+	const data = loadProfiles();
+	const profile = findProfile(data, profileId);
+	if (filename) {
+		await applyUpdate(profile, String(filename));
+	} else {
+		const list = await findUpdates(profile);
+		for (const u of list) await applyUpdate(profile, u.filename);
+	}
+	saveProfiles(data);
+	status("Bereit");
+	return data;
+});
+
 handle("account:logout", () => {
 	forgetToken();
 	mcAuth = null;

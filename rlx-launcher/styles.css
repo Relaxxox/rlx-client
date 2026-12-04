@@ -544,3 +544,6 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 22p
 .modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(0, 0, 0, 0.55); }
 .modal-card { min-width: 320px; padding: 24px; background: var(--panel); border: 1px solid var(--accent); border-radius: 16px; display: flex; flex-direction: column; gap: 14px; }
 .kv.big { font-size: 14px; }
+
+/* ---------- Update-Zeichen ---------- */
+.upd { flex-shrink: 0; font-size: 11px; font-weight: 700; color: #fff; background: var(--accent); padding: 4px 9px; border-radius: 999px; box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 55%, transparent); }

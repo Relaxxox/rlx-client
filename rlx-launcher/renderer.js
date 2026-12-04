@@ -14,6 +14,7 @@ let armedDelete = null;
 let contentType = "mod";
 let account = null;
 let openPackId = null;
+let updates = {};
 let packTab = "content";
 const TYPE_LABEL = { mod: "Mods", resourcepack: "Texture Packs", modpack: "Modpacks", shader: "Shaders" };
 
@@ -126,6 +127,13 @@ function renderPacks() {
 		info.appendChild(el("div", "title", p.name));
 		info.appendChild(el("div", "desc", `Minecraft ${p.mcVersion} · ${p.mods.length} Mods · ${fmtTime(p.playSeconds)}`));
 		row.appendChild(info);
+
+		const upd = updates[p.id] || [];
+		if (upd.length) {
+			const badge = el("span", "upd", `⟳ ${upd.length} Update${upd.length > 1 ? "s" : ""}`);
+			badge.title = upd.map((u) => `${u.title} → ${u.newVersion}`).join("\n");
+			row.appendChild(badge);
+		}
 
 		const select = el("button", active ? "solid small" : "ghost", active ? "Aktiv" : "Auswählen");
 		select.disabled = active;
@@ -309,6 +317,21 @@ function renderPackDetail() {
 		if (r.locked) {
 			row.appendChild(el("span", "pill", "Auto"));
 		} else if (r.mod) {
+			const up = (updates[p.id] || []).find((u) => u.filename === r.mod.filename);
+			if (up) {
+				const ub = el("button", "solid small", `⟳ Update ${up.newVersion}`);
+				ub.addEventListener("click", async () => {
+					ub.disabled = true;
+					ub.textContent = "Lädt …";
+					const data = await call(window.rlx.applyUpdates(p.id, r.mod.filename));
+					if (data) {
+						applyState(data);
+						await checkUpdates(p.id);
+					}
+					renderPackDetail();
+				});
+				row.appendChild(ub);
+			}
 			const toggle = el("button", "ghost", r.mod.enabled ? "An" : "Aus");
 			toggle.addEventListener("click", async () => {
 				applyState(await call(window.rlx.toggleMod(p.id, r.mod.projectId)));
@@ -708,6 +731,9 @@ function showContext(x, y, p) {
 	ctx.textContent = "";
 	const items = [
 		["Spielzeit", () => showPlaytime(p)],
+		...((updates[p.id] || []).length
+			? [[`⟳ Mods aktualisieren (${updates[p.id].length})`, () => updatePack(p.id)]]
+			: []),
 		["Öffnen", () => openPack(p.id)],
 		["Ordner öffnen", () => window.rlx.openFolder(p.id)],
 	];
@@ -752,3 +778,33 @@ document.addEventListener("click", () => (ctx.hidden = true));
 document.addEventListener("contextmenu", (e) => {
 	if (!e.target.closest(".item.card")) ctx.hidden = true;
 });
+
+// ---------- Mod-Updates ----------
+
+async function checkUpdates(id) {
+	const res = await window.rlx.checkUpdates(id);
+	updates[id] = res.ok && res.data ? res.data : [];
+	renderPacks();
+	if ($("view-pack").classList.contains("active")) renderPackDetail();
+}
+
+async function checkAllUpdates() {
+	for (const p of state.profiles) {
+		if (p.mods.length) await checkUpdates(p.id);
+	}
+}
+
+async function updatePack(id) {
+	note("Mods werden aktualisiert …");
+	const data = await call(window.rlx.applyUpdates(id, null));
+	if (data) {
+		applyState(data);
+		note("Alle Mods sind aktuell.");
+		await checkUpdates(id);
+	}
+}
+
+for (const b of document.querySelectorAll('[data-view="packs"]')) {
+	b.addEventListener("click", () => checkAllUpdates());
+}
+setTimeout(checkAllUpdates, 1500);

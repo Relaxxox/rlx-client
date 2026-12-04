@@ -18,6 +18,8 @@ contextBridge.exposeInMainWorld("rlx", {
 	removeExtra: (profileId, projectId) => ipcRenderer.invoke("extras:remove", profileId, projectId),
 	getAccount: () => ipcRenderer.invoke("account:get"),
 	login: () => ipcRenderer.invoke("account:login"),
+	checkUpdates: (id) => ipcRenderer.invoke("updates:check", id),
+	applyUpdates: (id, filename) => ipcRenderer.invoke("updates:apply", id, filename),
 	logout: () => ipcRenderer.invoke("account:logout"),
 	switchAccount: () => ipcRenderer.invoke("account:switch"),
 	openLink: (key) => ipcRenderer.invoke("link", key),
