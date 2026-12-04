@@ -73,8 +73,11 @@ function applyState(data) {
 	}
 }
 
+const XMAS_RED = "#e0343c";
+const XMAS_BG = "#0b1a14";
+
 function applyAccent(hex) {
-	document.documentElement.style.setProperty("--accent", hex);
+	document.documentElement.style.setProperty("--accent", settings && settings.xmas ? XMAS_RED : hex);
 }
 
 // ---------- Rendering ----------
@@ -430,7 +433,7 @@ function renderSettings() {
 }
 
 async function applyBackground() {
-	document.documentElement.style.setProperty("--bg", settings.bgColor);
+	document.documentElement.style.setProperty("--bg", settings.xmas ? XMAS_BG : settings.bgColor);
 	document.body.style.backgroundImage = "";
 	if (settings.bgImage) {
 		const res = await window.rlx.backgroundData();
@@ -670,6 +673,7 @@ async function init() {
 	const si = await window.rlx.systemInfo();
 	if (si.ok) sysInfo = si.data;
 	await applyBackground();
+	applyXmas();
 	renderSettings();
 
 	const v = await window.rlx.listVersions();
@@ -808,3 +812,67 @@ for (const b of document.querySelectorAll('[data-view="packs"]')) {
 	b.addEventListener("click", () => checkAllUpdates());
 }
 setTimeout(checkAllUpdates, 1500);
+
+// ---------- Weihnachten ----------
+
+const snowCanvas = $("snow");
+let snowFlakes = [];
+let snowRaf = 0;
+
+function snowFrame() {
+	const ctx = snowCanvas.getContext("2d");
+	ctx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+	ctx.fillStyle = "rgba(255,255,255,0.85)";
+	for (const f of snowFlakes) {
+		f.y += f.v;
+		f.x += Math.sin((f.y + f.p) / 40) * 0.4;
+		if (f.y > snowCanvas.height + 4) {
+			f.y = -4;
+			f.x = Math.random() * snowCanvas.width;
+		}
+		ctx.beginPath();
+		ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+		ctx.fill();
+	}
+	snowRaf = requestAnimationFrame(snowFrame);
+}
+
+function setSnow(on) {
+	cancelAnimationFrame(snowRaf);
+	snowCanvas.hidden = !on;
+	if (!on) return;
+	snowCanvas.width = window.innerWidth;
+	snowCanvas.height = window.innerHeight;
+	snowFlakes = Array.from({ length: 110 }, () => ({
+		x: Math.random() * snowCanvas.width,
+		y: Math.random() * snowCanvas.height,
+		r: 1 + Math.random() * 2.2,
+		v: 0.5 + Math.random() * 1.2,
+		p: Math.random() * 100,
+	}));
+	snowFrame();
+}
+
+function applyXmas() {
+	const on = Boolean(settings.xmas);
+	document.body.classList.toggle("xmas", on);
+	$("lights").hidden = !on;
+	$("xmas-tree").hidden = !on;
+	$("xmas-toggle").classList.toggle("on", on);
+	setSnow(on);
+}
+
+window.addEventListener("resize", () => {
+	if (settings.xmas) setSnow(true);
+});
+
+$("xmas-toggle").addEventListener("click", async () => {
+	const res = await window.rlx.saveSettings({ xmas: !settings.xmas });
+	if (res.ok) {
+		settings = res.data;
+		applyAccent(settings.accent);
+		await applyBackground();
+		applyXmas();
+		renderSettings();
+	}
+});

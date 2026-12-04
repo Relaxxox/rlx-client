@@ -53,7 +53,7 @@ function status(text) {
 	send("status", text);
 }
 
-const DEFAULT_SETTINGS = { ramGb: 3, accent: "#7c5cff", bgColor: "#0d0d14", bgImage: "" };
+const DEFAULT_SETTINGS = { ramGb: 3, accent: "#7c5cff", bgColor: "#0d0d14", bgImage: "", xmas: false };
 
 function loadSettings() {
 	try {
@@ -350,7 +350,8 @@ function findJava(major) {
 	for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
 		if (!entry.isDirectory()) continue;
 		const exe = path.join(dir, entry.name, "bin", "javaw.exe");
-		if (fs.existsSync(exe)) return exe;
+		const cfg = path.join(dir, entry.name, "lib", "jvm.cfg");
+		if (fs.existsSync(exe) && fs.existsSync(cfg)) return exe; // nur komplette Java-Installationen
 	}
 	return null;
 }
@@ -358,6 +359,8 @@ function findJava(major) {
 async function ensureJava(major) {
 	let java = findJava(major);
 	if (java) return java;
+	// Kaputte oder unvollstaendige Installation entfernen und neu laden
+	fs.rmSync(path.join(ROOT, "runtime", `java${major}`), { recursive: true, force: true });
 
 	const runtime = path.join(ROOT, "runtime");
 	const dest = path.join(runtime, `java${major}`);
@@ -839,6 +842,7 @@ handle("settings:save", (patch) => {
 	if (patch && typeof patch.bgColor === "string" && /^#[0-9a-fA-F]{6}$/.test(patch.bgColor)) {
 		next.bgColor = patch.bgColor;
 	}
+	if (patch && typeof patch.xmas === "boolean") next.xmas = patch.xmas;
 	if (patch && patch.clearBgImage) {
 		if (next.bgImage && fs.existsSync(next.bgImage)) fs.unlinkSync(next.bgImage);
 		next.bgImage = "";
