@@ -1,6 +1,7 @@
 package dev.rlx.client.screen;
 
 import dev.rlx.client.RlxClient;
+import dev.rlx.client.Lang;
 import dev.rlx.client.RlxConfig;
 import dev.rlx.client.RlxFeature;
 import dev.rlx.client.Theme;
@@ -59,34 +60,39 @@ public class RlxMenuScreen extends Screen {
 	}
 
 	private Card module(RlxModule m) {
-		return new Card(m.label, "HUD element", () -> m.on, () -> m.on = !m.on, null, false,
+		return new Card(Lang.t(m.label), Lang.t("HUD element"), () -> m.on, () -> m.on = !m.on, null, false,
 				() -> this.minecraft.setScreen(ModuleSettingsScreen.forModule(this, m)));
 	}
 
 	private Card feature(RlxFeature f) {
-		return new Card(f.label, f.modeText(), () -> f.on, () -> f.on = !f.on, f.mapping, false,
+		return new Card(Lang.t(f.label), Lang.t(f.modeText()), () -> f.on, () -> f.on = !f.on, f.mapping, false,
 				() -> this.minecraft.setScreen(ModuleSettingsScreen.forFeature(this, f)));
 	}
 
 	private Card armorDurability() {
-		return new Card("Armor Durability", "Points left", () -> RlxConfig.armorDurability,
+		return new Card(Lang.t("Armor Durability"), Lang.t("Points left"), () -> RlxConfig.armorDurability,
 				() -> RlxConfig.armorDurability = !RlxConfig.armorDurability, null, false,
 				() -> this.minecraft.setScreen(ModuleSettingsScreen.forModule(this, RlxModule.ARMOR)));
 	}
 
 	private Card crosshair() {
-		return new Card("Crosshair", "Purple overlay", () -> RlxConfig.customCrosshair,
+		return new Card(Lang.t("Crosshair"), Lang.t("Purple overlay"), () -> RlxConfig.customCrosshair,
 				() -> RlxConfig.customCrosshair = !RlxConfig.customCrosshair, null, false,
 				() -> this.minecraft.setScreen(ModuleSettingsScreen.forCrosshair(this)));
 	}
 
+	private Card brightness() {
+		return new Card(Lang.t("Brightness"), "1 - 10", () -> RlxConfig.brightnessOn, () -> RlxConfig.brightnessOn = !RlxConfig.brightnessOn, null, false,
+				() -> this.minecraft.setScreen(ModuleSettingsScreen.forBrightness(this)));
+	}
+
 	private Card hitColor() {
-		return new Card("Hit Color", "Flash on hit", () -> RlxConfig.hitFlash, () -> RlxConfig.hitFlash = !RlxConfig.hitFlash, null, false,
+		return new Card(Lang.t("Hit Color"), Lang.t("Flash on hit"), () -> RlxConfig.hitFlash, () -> RlxConfig.hitFlash = !RlxConfig.hitFlash, null, false,
 				() -> this.minecraft.setScreen(ModuleSettingsScreen.forHitColor(this)));
 	}
 
 	private static Card soon(String title) {
-		return new Card(title, "Coming soon", null, null, null, true, null);
+		return new Card(title, Lang.t("Coming soon"), null, null, null, true, null);
 	}
 
 	private static Card info(String title, String sub) {
@@ -109,7 +115,10 @@ public class RlxMenuScreen extends Screen {
 				l.add(feature(RlxFeature.FULLBRIGHT));
 				l.add(feature(RlxFeature.ZOOM));
 				l.add(crosshair());
-				l.add(soon("Motion Blur"));
+				l.add(soon(Lang.t("Motion Blur")));
+				l.add(brightness());
+				l.add(soon(Lang.t("Saturation")));
+				l.add(soon(Lang.t("Contrast")));
 				l.add(feature(RlxFeature.FREELOOK));
 			}
 			case 1 -> {
@@ -120,14 +129,17 @@ public class RlxMenuScreen extends Screen {
 				l.add(module(RlxModule.COMBO));
 				l.add(hitColor());
 				l.add(crosshair());
-				l.add(info("Hitboxes", "Vanilla: F3 + B"));
+				l.add(info(Lang.t("Hitboxes"), "Vanilla: F3 + B"));
 				l.add(feature(RlxFeature.FREELOOK));
 			}
 			case 2 -> {
 				l.add(feature(RlxFeature.FULLBRIGHT));
+				l.add(brightness());
+				l.add(soon(Lang.t("Saturation")));
+				l.add(soon(Lang.t("Contrast")));
 				l.add(crosshair());
-				l.add(soon("Motion Blur"));
-				l.add(info("Hitboxes", "Vanilla: F3 + B"));
+				l.add(soon(Lang.t("Motion Blur")));
+				l.add(info(Lang.t("Hitboxes"), "Vanilla: F3 + B"));
 			}
 			case 3 -> {
 				l.add(module(RlxModule.FPS));
@@ -140,23 +152,23 @@ public class RlxMenuScreen extends Screen {
 				l.add(module(RlxModule.FPS));
 				l.add(feature(RlxFeature.FULLBRIGHT));
 				l.add(feature(RlxFeature.ZOOM));
-				l.add(soon("Motion Blur"));
+				l.add(soon(Lang.t("Motion Blur")));
 			}
 			case 5 -> {
-				l.add(new Card("RLX Menu", "Opens this menu", null, null, RlxClient.menuKey(), false,
-						() -> this.minecraft.setScreen(ModuleSettingsScreen.forKey(this, "RLX Menu", RlxClient.menuKey()))));
+				l.add(new Card(Lang.t("RLX Menu"), Lang.t("Opens this menu"), null, null, RlxClient.menuKey(), false,
+						() -> this.minecraft.setScreen(ModuleSettingsScreen.forKey(this, Lang.t("RLX Menu"), RlxClient.menuKey()))));
 				l.add(feature(RlxFeature.FULLBRIGHT));
 				l.add(feature(RlxFeature.ZOOM));
 				l.add(feature(RlxFeature.FREELOOK));
 			}
 			default -> {
 				l.add(new Card("Arrange HUD", "Move & resize", null, () -> this.minecraft.setScreen(new HudEditorScreen(this)), null, false, null));
-				l.add(new Card("Reset HUD", "Positions & sizes", null, () -> {
+				l.add(new Card(Lang.t("Reset HUD"), Lang.t("Positions & sizes"), null, () -> {
 					for (RlxModule m : RlxModule.values()) {
 						m.reset();
 					}
 				}, null, false, null));
-				l.add(new Card("HUD", "Master switch", () -> RlxConfig.masterHud, () -> RlxConfig.masterHud = !RlxConfig.masterHud, null, false, null));
+				l.add(new Card("HUD", Lang.t("Master switch"), () -> RlxConfig.masterHud, () -> RlxConfig.masterHud = !RlxConfig.masterHud, null, false, null));
 				l.add(info("RLX Client", "Version 0.4"));
 			}
 		}
@@ -251,7 +263,7 @@ public class RlxMenuScreen extends Screen {
 			centered(graphics, c.title(), mid, cy + 33, c.soon() ? Theme.muted() : WHITE);
 
 			if (c.soon()) {
-				centered(graphics, "Soon", mid, cy + 47, Theme.muted());
+				centered(graphics, Lang.t("Soon"), mid, cy + 47, Theme.muted());
 			} else if (c.on() != null) {
 				int sx = mid - 13;
 				int sy = cy + 46;
@@ -259,13 +271,13 @@ public class RlxMenuScreen extends Screen {
 				int knob = on ? sx + 17 : sx + 1;
 				graphics.fill(knob, sy + 1, knob + 8, sy + 9, WHITE);
 			} else if (c.click() != null) {
-				centered(graphics, "Open", mid, cy + 47, Theme.second());
+				centered(graphics, Lang.t("Open"), mid, cy + 47, Theme.second());
 			} else {
 				centered(graphics, c.sub(), mid, cy + 47, Theme.muted());
 			}
 
 			if (c.key() != null) {
-				centered(graphics, "Key: " + keyName(c.key()), mid, cy + 62, Theme.muted());
+				centered(graphics, Lang.t("Key: ") + keyName(c.key()), mid, cy + 62, Theme.muted());
 			}
 
 			if (hover && !c.soon()) {
@@ -286,7 +298,7 @@ public class RlxMenuScreen extends Screen {
 		graphics.fill(sx, 9, sx + sw, 27, Theme.card());
 		graphics.fill(sx, 26, sx + sw, 27, query.isEmpty() ? 0xFF4A4A78 : Theme.accent());
 		if (query.isEmpty()) {
-			graphics.drawString(this.font, "Search modules ...", sx + 6, 14, Theme.muted(), false);
+			graphics.drawString(this.font, Lang.t("Search modules ..."), sx + 6, 14, Theme.muted(), false);
 		} else {
 			boolean blink = (System.currentTimeMillis() / 500) % 2 == 0;
 			graphics.drawString(this.font, query + (blink ? "_" : ""), sx + 6, 14, WHITE, false);
@@ -296,7 +308,7 @@ public class RlxMenuScreen extends Screen {
 		int stx = sx - 78;
 		boolean sth = inside(mouseX, mouseY, stx, 9, 70, 18);
 		graphics.fillGradient(stx, 9, stx + 70, 27, sth ? Theme.mix(Theme.accent(), 0xFFFFFF, 0.2f) | 0xFF000000 : Theme.accent(), Theme.second());
-		centered(graphics, "Settings", stx + 35, 14, WHITE);
+		centered(graphics, Lang.t("Settings"), stx + 35, 14, WHITE);
 		if (clickL && sth) {
 			this.minecraft.setScreen(ModuleSettingsScreen.forSettings(this));
 			return;
@@ -307,7 +319,7 @@ public class RlxMenuScreen extends Screen {
 	}
 
 	private static String keyName(KeyMapping key) {
-		return key.isUnbound() ? "none" : key.getTranslatedKeyMessage().getString();
+		return key.isUnbound() ? Lang.t("none") : key.getTranslatedKeyMessage().getString();
 	}
 
 	@Override

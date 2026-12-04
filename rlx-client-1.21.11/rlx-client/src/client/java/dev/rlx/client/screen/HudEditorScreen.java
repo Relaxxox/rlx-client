@@ -2,6 +2,7 @@ package dev.rlx.client.screen;
 
 import dev.rlx.client.RlxClient;
 import dev.rlx.client.Theme;
+import dev.rlx.client.Lang;
 import dev.rlx.client.RlxConfig;
 import dev.rlx.client.hud.Mouse;
 import dev.rlx.client.hud.RlxModule;
@@ -27,7 +28,7 @@ public class HudEditorScreen extends Screen {
 	private boolean prevLeft = true;
 
 	public HudEditorScreen(Screen parent) {
-		super(Component.literal("HUD Editor"));
+		super(Component.literal(Lang.t("HUD Editor")));
 		this.parent = parent;
 	}
 
@@ -148,9 +149,9 @@ public class HudEditorScreen extends Screen {
 			graphics.fill(px + PW * i / segs, py, px + PW * (i + 1) / segs, py + 2, c);
 		}
 
-		String title = "HUD Editor";
+		String title = Lang.t("HUD Editor");
 		graphics.drawString(this.font, title, px + (PW - this.font.width(title)) / 2, py + 9, 0xFFFFFFFF, false);
-		String hint = any ? "Drag elements to move them" : "Turn on HUD elements in RLX Config";
+		String hint = any ? Lang.t("Drag elements to move them") : Lang.t("Turn on HUD elements in RLX Config");
 		graphics.drawString(this.font, hint, px + (PW - this.font.width(hint)) / 2, py + 21, 0xFF9A9AC4, false);
 
 		int rowY = py + 38;
@@ -160,12 +161,12 @@ public class HudEditorScreen extends Screen {
 		if (button(graphics, mouseX, mouseY, click, px + PW - 34, rowY, 24, 20, "+", false)) {
 			rescale(0.1f);
 		}
-		String info = selected == null ? "No element" : selected.label + "  " + Math.round(selected.scale * 100) + "%";
+		String info = selected == null ? Lang.t("No element") : Lang.t(selected.label) + "  " + Math.round(selected.scale * 100) + "%";
 		graphics.drawString(this.font, info, px + (PW - this.font.width(info)) / 2, rowY + 6, 0xFFFFFFFF, false);
 
 		int half = (PW - 30) / 2;
 		int row2 = py + 64;
-		if (button(graphics, mouseX, mouseY, click, px + 10, row2, half, 18, "Reset", false) && selected != null) {
+		if (button(graphics, mouseX, mouseY, click, px + 10, row2, half, 18, Lang.t("Reset"), false) && selected != null) {
 			boolean on = selected.on;
 			selected.reset();
 			selected.on = on;
@@ -176,7 +177,7 @@ public class HudEditorScreen extends Screen {
 			this.minecraft.setScreen(new RlxMenuScreen(this.parent));
 			return;
 		}
-		if (button(graphics, mouseX, mouseY, click, px + 10, py + 86, PW - 20, 18, "Done", true)) {
+		if (button(graphics, mouseX, mouseY, click, px + 10, py + 86, PW - 20, 18, Lang.t("Done"), true)) {
 			this.onClose();
 		}
 	}

@@ -1,0 +1,56 @@
+package dev.rlx.client;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/** Einfache Uebersetzung: Englische Texte werden bei Bedarf durch deutsche ersetzt. */
+public final class Lang {
+	private static final Map<String, String> DE = new HashMap<>();
+
+	static {
+		String[][] pairs = {
+				{"Enabled", "Aktiviert"}, {"Size", "Größe"}, {"Durability", "Haltbarkeit"},
+				{"Reset position & size", "Position & Größe zurücksetzen"}, {"Keybind", "Taste"},
+				{"Hold key to look", "Zum Umsehen halten"}, {"Smooth zoom", "Weicher Zoom"},
+				{"Smoothness", "Weichheit"}, {"Zoom FOV", "Zoom-FOV"}, {"Hold key to zoom", "Zum Zoomen halten"},
+				{"Pixel crosshair", "Pixel-Fadenkreuz"}, {"Open crosshair editor", "Fadenkreuz-Editor öffnen"},
+				{"Color", "Farbe"}, {"Gap", "Abstand"}, {"Outline", "Rand"}, {"Settings", "Einstellungen"},
+				{"Borderless fullscreen", "Rahmenloser Vollbildmodus"}, {"Menu opacity", "Menü-Transparenz"},
+				{"Menu color", "Menüfarbe"}, {"Language", "Sprache"}, {"Mouse buttons", "Maustasten"},
+				{"Space bar", "Leertaste"}, {"Pressed color", "Farbe bei Tastendruck"},
+				{"Duration (ms)", "Dauer (ms)"}, {"Done", "Fertig"}, {"Level", "Stufe"},
+				{"Press a key ...", "Taste drücken ..."}, {"Press a key  (ESC = remove)", "Taste drücken  (ESC = entfernen)"},
+				{"none", "keine"}, {"HUD element", "HUD-Element"}, {"Armor Durability", "Rüstungs-Haltbarkeit"},
+				{"Points left", "Punkte übrig"}, {"Crosshair", "Fadenkreuz"}, {"Purple overlay", "Eigenes Overlay"},
+				{"Coming soon", "Bald"}, {"Soon", "Bald"}, {"Hit Color", "Treffer-Farbe"},
+				{"Flash on hit", "Blitz bei Treffer"}, {"Combo Counter", "Combo-Zähler"},
+				{"Keystrokes", "Tasten-Anzeige"}, {"Coordinates", "Koordinaten"}, {"Armor HUD", "Rüstungs-HUD"},
+				{"Toggle key", "Umschalt-Taste"}, {"Hold key", "Halte-Taste"}, {"Motion Blur", "Bewegungsunschärfe"},
+				{"Hitboxes", "Hitboxen"}, {"Video settings", "Videoeinstellungen"},
+				{"ESC > Options > Video", "ESC > Optionen > Video"}, {"Master switch", "Hauptschalter"},
+				{"Reset HUD", "HUD zurücksetzen"}, {"Positions & sizes", "Positionen & Größen"},
+				{"Opens this menu", "Öffnet dieses Menü"}, {"RLX Menu", "RLX-Menü"},
+				{"Search modules ...", "Module suchen ..."}, {"Key: ", "Taste: "}, {"Open", "Öffnen"},
+				{"Brightness", "Helligkeit"}, {"Saturation", "Sättigung"}, {"Contrast", "Kontrast"},
+				{"HUD Editor", "HUD-Editor"}, {"Drag elements to move them", "Elemente zum Verschieben ziehen"},
+				{"Turn on HUD elements in RLX Config", "HUD-Elemente in RLX Config einschalten"},
+				{"Reset", "Zurücksetzen"}, {"No element", "Kein Element"}, {"Crosshair Editor", "Fadenkreuz-Editor"},
+				{"Preview", "Vorschau"}, {"Clear", "Leeren"}, {"Dot", "Punkt"}, {"Circle", "Kreis"},
+				{"Pixel crosshair: ON", "Pixel-Fadenkreuz: AN"}, {"Pixel crosshair: OFF", "Pixel-Fadenkreuz: AUS"},
+				{"Pressed", "Gedrückt"}
+		};
+		for (String[] p : pairs) {
+			DE.put(p[0], p[1]);
+		}
+	}
+
+	private Lang() {
+	}
+
+	public static String t(String english) {
+		if (!RlxConfig.german) {
+			return english;
+		}
+		return DE.getOrDefault(english, english);
+	}
+}

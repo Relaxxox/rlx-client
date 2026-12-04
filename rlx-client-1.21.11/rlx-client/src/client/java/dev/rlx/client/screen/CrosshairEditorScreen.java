@@ -2,6 +2,7 @@ package dev.rlx.client.screen;
 
 import dev.rlx.client.RlxClient;
 import dev.rlx.client.Theme;
+import dev.rlx.client.Lang;
 import dev.rlx.client.RlxConfig;
 import dev.rlx.client.hud.Mouse;
 import net.minecraft.client.gui.GuiGraphics;
@@ -26,7 +27,7 @@ public class CrosshairEditorScreen extends Screen {
 	private int paintValue;
 
 	public CrosshairEditorScreen(Screen parent) {
-		super(Component.literal("Crosshair Editor"));
+		super(Component.literal(Lang.t("Crosshair Editor")));
 		this.parent = parent;
 	}
 
@@ -55,7 +56,7 @@ public class CrosshairEditorScreen extends Screen {
 
 		graphics.fillGradient(px, py, px + PW, py + PH, Theme.bgTop(), Theme.bgBottom());
 		graphics.fillGradient(px, py, px + PW, py + 2, Theme.accent(), Theme.second());
-		graphics.drawString(this.font, "Crosshair Editor", px + 12, py + 11, WHITE, false);
+		graphics.drawString(this.font, Lang.t("Crosshair Editor"), px + 12, py + 11, WHITE, false);
 
 		// Raster
 		int gx = px + 12;
@@ -94,7 +95,7 @@ public class CrosshairEditorScreen extends Screen {
 
 		// Rechts: Farben
 		int rx = px + 12 + n * CELL + 16;
-		graphics.drawString(this.font, "Color", rx, py + 30, Theme.muted(), false);
+		graphics.drawString(this.font, Lang.t("Color"), rx, py + 30, Theme.muted(), false);
 		for (int i = 0; i < COLORS.length; i++) {
 			int sx = rx + (i % 5) * 22;
 			int sy = py + 44 + (i / 5) * 22;
@@ -116,7 +117,7 @@ public class CrosshairEditorScreen extends Screen {
 		// Vorschau in Originalgroesse
 		int vx = rx;
 		int vy = py + 96;
-		graphics.drawString(this.font, "Preview", vx, vy - 12, Theme.muted(), false);
+		graphics.drawString(this.font, Lang.t("Preview"), vx, vy - 12, Theme.muted(), false);
 		graphics.fill(vx, vy, vx + 40, vy + 40, 0xFF4A5A3A);
 		for (int y = 0; y < n; y++) {
 			for (int x = 0; x < n; x++) {
@@ -130,7 +131,7 @@ public class CrosshairEditorScreen extends Screen {
 		// Knoepfe
 		int bx = rx;
 		int by = py + 146;
-		if (button(graphics, mouseX, mouseY, click, bx, by, 64, 18, "Clear")) {
+		if (button(graphics, mouseX, mouseY, click, bx, by, 64, 18, Lang.t("Clear"))) {
 			RlxConfig.crosshairPixels = new int[n * n];
 			RlxConfig.save();
 		}
@@ -138,13 +139,13 @@ public class CrosshairEditorScreen extends Screen {
 			RlxConfig.crosshairPixels = RlxConfig.defaultPixels();
 			RlxConfig.save();
 		}
-		if (button(graphics, mouseX, mouseY, click, bx, by + 22, 64, 18, "Dot")) {
+		if (button(graphics, mouseX, mouseY, click, bx, by + 22, 64, 18, Lang.t("Dot"))) {
 			int[] p = new int[n * n];
 			p[(n / 2) * n + n / 2] = 0xFFFFFFFF;
 			RlxConfig.crosshairPixels = p;
 			RlxConfig.save();
 		}
-		if (button(graphics, mouseX, mouseY, click, bx + 70, by + 22, 64, 18, "Circle")) {
+		if (button(graphics, mouseX, mouseY, click, bx + 70, by + 22, 64, 18, Lang.t("Circle"))) {
 			int[] p = new int[n * n];
 			int mid = n / 2;
 			for (int y = 0; y < n; y++) {
@@ -161,7 +162,7 @@ public class CrosshairEditorScreen extends Screen {
 
 		// Unten: Pixel-Modus + Fertig
 		int fy = py + PH - 28;
-		String mode = RlxConfig.crosshairPixelMode ? "Pixel crosshair: ON" : "Pixel crosshair: OFF";
+		String mode = RlxConfig.crosshairPixelMode ? Lang.t("Pixel crosshair: ON") : Lang.t("Pixel crosshair: OFF");
 		if (button(graphics, mouseX, mouseY, click, px + 12, fy, 150, 20, mode)) {
 			RlxConfig.crosshairPixelMode = !RlxConfig.crosshairPixelMode;
 			if (RlxConfig.crosshairPixelMode) {
@@ -172,7 +173,7 @@ public class CrosshairEditorScreen extends Screen {
 		boolean hover = inside(mouseX, mouseY, px + PW - 112, fy, 100, 20);
 		graphics.fillGradient(px + PW - 112, fy, px + PW - 12, fy + 20,
 				hover ? Theme.accent() : Theme.accent(), hover ? Theme.second() : Theme.second());
-		graphics.drawString(this.font, "Done", px + PW - 62 - this.font.width("Done") / 2, fy + 6, WHITE, false);
+		graphics.drawString(this.font, Lang.t("Done"), px + PW - 62 - this.font.width(Lang.t("Done")) / 2, fy + 6, WHITE, false);
 		if (click && hover) {
 			this.onClose();
 		}

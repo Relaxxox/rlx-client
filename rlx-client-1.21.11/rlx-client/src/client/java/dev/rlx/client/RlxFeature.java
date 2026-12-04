@@ -76,16 +76,22 @@ public enum RlxFeature {
 		dev.rlx.client.hud.Combo.tick(client);
 	}
 
-	/** Echtes Fullbright: Helligkeit ("Gamma") weit ueber den Regler-Maximalwert setzen. */
+	/** Helligkeit ("Gamma"): Fullbright (sehr hell) oder der Helligkeits-Regler 1-10, sonst unveraendert. */
 	@SuppressWarnings("unchecked")
 	private static void applyFullbright(Minecraft client) {
 		OptionInstance<Object> gamma = (OptionInstance<Object>) (OptionInstance<?>) client.options.gamma();
+		Double desired = null;
 		if (FULLBRIGHT.on) {
+			desired = 100.0D;
+		} else if (RlxConfig.brightnessOn) {
+			desired = RlxConfig.brightnessLevel * 0.2D;
+		}
+		if (desired != null) {
 			if (!fullbrightApplied) {
 				savedGamma = gamma.get();
 				fullbrightApplied = true;
 			}
-			gamma.value = 100.0D;
+			gamma.value = desired;
 		} else if (fullbrightApplied) {
 			gamma.value = savedGamma;
 			fullbrightApplied = false;

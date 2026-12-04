@@ -38,6 +38,9 @@ public final class RlxConfig {
 	public static boolean hitFlash = false;
 	public static int hitColor = 0xFFFF5555;
 	public static int hitDuration = 300;
+	public static boolean german = false;
+	public static boolean brightnessOn = false;
+	public static int brightnessLevel = 5;
 	public static boolean borderless = false;
 	public static int menuOpacity = 10;
 	public static int menuTheme = 0;
@@ -89,6 +92,9 @@ public final class RlxConfig {
 		boolean hitFlash = false;
 		int hitColor = 0xFFFF5555;
 		int hitDuration = 300;
+		boolean german = false;
+		boolean brightnessOn = false;
+		int brightnessLevel = 5;
 		boolean borderless = false;
 		int menuOpacity = 10;
 		int menuTheme = 0;
@@ -125,6 +131,9 @@ public final class RlxConfig {
 			zoomSmoothness = Math.max(1, Math.min(5, d.zoomSmoothness));
 			crosshairPixelMode = d.crosshairPixelMode;
 			borderless = d.borderless;
+			german = d.german;
+			brightnessOn = d.brightnessOn;
+			brightnessLevel = Math.max(1, Math.min(10, d.brightnessLevel));
 			freelookHold = d.freelookHold;
 			hitFlash = d.hitFlash;
 			hitColor = d.hitColor;
@@ -172,6 +181,9 @@ public final class RlxConfig {
 		d.zoomSmoothness = zoomSmoothness;
 		d.crosshairPixelMode = crosshairPixelMode;
 		d.borderless = borderless;
+		d.german = german;
+		d.brightnessOn = brightnessOn;
+		d.brightnessLevel = brightnessLevel;
 		d.freelookHold = freelookHold;
 		d.hitFlash = hitFlash;
 		d.hitColor = hitColor;

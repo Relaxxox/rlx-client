@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.rlx.client.Borderless;
 import dev.rlx.client.RlxClient;
 import dev.rlx.client.Theme;
+import dev.rlx.client.Lang;
 import dev.rlx.client.RlxConfig;
 import dev.rlx.client.RlxFeature;
 import dev.rlx.client.hud.Mouse;
@@ -49,20 +50,20 @@ public class ModuleSettingsScreen extends Screen {
 	// ---------- Fabriken ----------
 
 	public static ModuleSettingsScreen forModule(Screen parent, RlxModule m) {
-		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, m.label);
-		s.toggle("Enabled", () -> m.on, () -> m.on = !m.on);
-		s.step("Size", () -> Math.round(m.scale * 100) + "%",
+		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, Lang.t(m.label));
+		s.toggle(Lang.t("Enabled"), () -> m.on, () -> m.on = !m.on);
+		s.step(Lang.t("Size"), () -> Math.round(m.scale * 100) + "%",
 				() -> m.scale = Math.max(0.5f, Math.round((m.scale - 0.1f) * 10f) / 10f),
 				() -> m.scale = Math.min(3.0f, Math.round((m.scale + 0.1f) * 10f) / 10f));
 		if (m == RlxModule.ARMOR) {
-			s.toggle("Durability", () -> RlxConfig.armorDurability, () -> RlxConfig.armorDurability = !RlxConfig.armorDurability);
+			s.toggle(Lang.t("Durability"), () -> RlxConfig.armorDurability, () -> RlxConfig.armorDurability = !RlxConfig.armorDurability);
 		}
 		if (m == RlxModule.KEYS) {
-			s.toggle("Mouse buttons", () -> RlxConfig.keysMouse, () -> RlxConfig.keysMouse = !RlxConfig.keysMouse);
-			s.toggle("Space bar", () -> RlxConfig.keysSpace, () -> RlxConfig.keysSpace = !RlxConfig.keysSpace);
-			s.colors("Pressed color", () -> RlxConfig.keysColor, v -> RlxConfig.keysColor = v);
+			s.toggle(Lang.t("Mouse buttons"), () -> RlxConfig.keysMouse, () -> RlxConfig.keysMouse = !RlxConfig.keysMouse);
+			s.toggle(Lang.t("Space bar"), () -> RlxConfig.keysSpace, () -> RlxConfig.keysSpace = !RlxConfig.keysSpace);
+			s.colors(Lang.t("Pressed color"), () -> RlxConfig.keysColor, v -> RlxConfig.keysColor = v);
 		}
-		s.action("Reset position & size", () -> {
+		s.action(Lang.t("Reset position & size"), () -> {
 			boolean on = m.on;
 			m.reset();
 			m.on = on;
@@ -71,19 +72,19 @@ public class ModuleSettingsScreen extends Screen {
 	}
 
 	public static ModuleSettingsScreen forFeature(Screen parent, RlxFeature f) {
-		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, f.label);
-		s.toggle("Enabled", () -> f.on, () -> f.on = !f.on);
-		s.key("Keybind", f.mapping);
+		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, Lang.t(f.label));
+		s.toggle(Lang.t("Enabled"), () -> f.on, () -> f.on = !f.on);
+		s.key(Lang.t("Keybind"), f.mapping);
 		if (f == RlxFeature.FREELOOK) {
-			s.toggle("Hold key to look", () -> RlxConfig.freelookHold, () -> RlxConfig.freelookHold = !RlxConfig.freelookHold);
+			s.toggle(Lang.t("Hold key to look"), () -> RlxConfig.freelookHold, () -> RlxConfig.freelookHold = !RlxConfig.freelookHold);
 		}
 		if (f == RlxFeature.ZOOM) {
-			s.toggle("Hold key to zoom", () -> RlxConfig.zoomHold, () -> RlxConfig.zoomHold = !RlxConfig.zoomHold);
-			s.toggle("Smooth zoom", () -> RlxConfig.zoomSmooth, () -> RlxConfig.zoomSmooth = !RlxConfig.zoomSmooth);
-			s.step("Smoothness", () -> String.valueOf(RlxConfig.zoomSmoothness),
+			s.toggle(Lang.t("Hold key to zoom"), () -> RlxConfig.zoomHold, () -> RlxConfig.zoomHold = !RlxConfig.zoomHold);
+			s.toggle(Lang.t("Smooth zoom"), () -> RlxConfig.zoomSmooth, () -> RlxConfig.zoomSmooth = !RlxConfig.zoomSmooth);
+			s.step(Lang.t("Smoothness"), () -> String.valueOf(RlxConfig.zoomSmoothness),
 					() -> RlxConfig.zoomSmoothness = Math.max(1, RlxConfig.zoomSmoothness - 1),
 					() -> RlxConfig.zoomSmoothness = Math.min(5, RlxConfig.zoomSmoothness + 1));
-			s.step("Zoom FOV", () -> String.valueOf(RlxConfig.zoomFov),
+			s.step(Lang.t("Zoom FOV"), () -> String.valueOf(RlxConfig.zoomFov),
 					() -> RlxConfig.zoomFov = Math.max(30, RlxConfig.zoomFov - 5),
 					() -> RlxConfig.zoomFov = Math.min(70, RlxConfig.zoomFov + 5));
 		}
@@ -91,42 +92,50 @@ public class ModuleSettingsScreen extends Screen {
 	}
 
 	public static ModuleSettingsScreen forCrosshair(Screen parent) {
-		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, "Crosshair");
-		s.toggle("Enabled", () -> RlxConfig.customCrosshair, () -> RlxConfig.customCrosshair = !RlxConfig.customCrosshair);
-		s.toggle("Pixel crosshair", () -> RlxConfig.crosshairPixelMode, () -> RlxConfig.crosshairPixelMode = !RlxConfig.crosshairPixelMode);
-		s.action("Open crosshair editor", () -> s.minecraft.setScreen(new CrosshairEditorScreen(s)));
-		s.colors("Color", () -> RlxConfig.crosshairColor, v -> RlxConfig.crosshairColor = v);
-		s.step("Size", () -> String.valueOf(RlxConfig.crosshairLen),
+		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, Lang.t("Crosshair"));
+		s.toggle(Lang.t("Enabled"), () -> RlxConfig.customCrosshair, () -> RlxConfig.customCrosshair = !RlxConfig.customCrosshair);
+		s.toggle(Lang.t("Pixel crosshair"), () -> RlxConfig.crosshairPixelMode, () -> RlxConfig.crosshairPixelMode = !RlxConfig.crosshairPixelMode);
+		s.action(Lang.t("Open crosshair editor"), () -> s.minecraft.setScreen(new CrosshairEditorScreen(s)));
+		s.colors(Lang.t("Color"), () -> RlxConfig.crosshairColor, v -> RlxConfig.crosshairColor = v);
+		s.step(Lang.t("Size"), () -> String.valueOf(RlxConfig.crosshairLen),
 				() -> RlxConfig.crosshairLen = Math.max(1, RlxConfig.crosshairLen - 1),
 				() -> RlxConfig.crosshairLen = Math.min(12, RlxConfig.crosshairLen + 1));
-		s.step("Gap", () -> String.valueOf(RlxConfig.crosshairGap),
+		s.step(Lang.t("Gap"), () -> String.valueOf(RlxConfig.crosshairGap),
 				() -> RlxConfig.crosshairGap = Math.max(0, RlxConfig.crosshairGap - 1),
 				() -> RlxConfig.crosshairGap = Math.min(8, RlxConfig.crosshairGap + 1));
-		s.toggle("Outline", () -> RlxConfig.crosshairOutline, () -> RlxConfig.crosshairOutline = !RlxConfig.crosshairOutline);
+		s.toggle(Lang.t("Outline"), () -> RlxConfig.crosshairOutline, () -> RlxConfig.crosshairOutline = !RlxConfig.crosshairOutline);
+		return s;
+	}
+
+	public static ModuleSettingsScreen forBrightness(Screen parent) {
+		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, Lang.t("Brightness"));
+		s.toggle(Lang.t("Enabled"), () -> RlxConfig.brightnessOn, () -> RlxConfig.brightnessOn = !RlxConfig.brightnessOn);
+		s.slider(Lang.t("Level"), 1, 10, () -> RlxConfig.brightnessLevel, v -> RlxConfig.brightnessLevel = v);
 		return s;
 	}
 
 	public static ModuleSettingsScreen forHitColor(Screen parent) {
-		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, "Hit Color");
-		s.toggle("Enabled", () -> RlxConfig.hitFlash, () -> RlxConfig.hitFlash = !RlxConfig.hitFlash);
-		s.colors("Color", () -> RlxConfig.hitColor, v -> RlxConfig.hitColor = v);
-		s.step("Duration (ms)", () -> String.valueOf(RlxConfig.hitDuration),
+		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, Lang.t("Hit Color"));
+		s.toggle(Lang.t("Enabled"), () -> RlxConfig.hitFlash, () -> RlxConfig.hitFlash = !RlxConfig.hitFlash);
+		s.colors(Lang.t("Color"), () -> RlxConfig.hitColor, v -> RlxConfig.hitColor = v);
+		s.step(Lang.t("Duration (ms)"), () -> String.valueOf(RlxConfig.hitDuration),
 				() -> RlxConfig.hitDuration = Math.max(100, RlxConfig.hitDuration - 100),
 				() -> RlxConfig.hitDuration = Math.min(1000, RlxConfig.hitDuration + 100));
 		return s;
 	}
 
 	public static ModuleSettingsScreen forSettings(Screen parent) {
-		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, "Settings");
-		s.toggle("Borderless fullscreen", () -> RlxConfig.borderless, () -> Borderless.set(!RlxConfig.borderless));
-		s.slider("Menu opacity", 1, 10, () -> RlxConfig.menuOpacity, v -> RlxConfig.menuOpacity = v);
-		s.themes("Menu color");
+		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, Lang.t("Settings"));
+		s.language();
+		s.toggle(Lang.t("Borderless fullscreen"), () -> RlxConfig.borderless, () -> Borderless.set(!RlxConfig.borderless));
+		s.slider(Lang.t("Menu opacity"), 1, 10, () -> RlxConfig.menuOpacity, v -> RlxConfig.menuOpacity = v);
+		s.themes(Lang.t("Menu color"));
 		return s;
 	}
 
 	public static ModuleSettingsScreen forKey(Screen parent, String title, KeyMapping key) {
 		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, title);
-		s.key("Keybind", key);
+		s.key(Lang.t("Keybind"), key);
 		return s;
 	}
 
@@ -200,7 +209,7 @@ public class ModuleSettingsScreen extends Screen {
 		rows.add((g, x, y, w, mx, my, click) -> {
 			g.drawString(this.font, label, x + 12, y + 10, WHITE, false);
 			boolean binding = bindTarget == mapping;
-			String text = binding ? "Press a key ..." : (mapping.isUnbound() ? "none" : mapping.getTranslatedKeyMessage().getString());
+			String text = binding ? Lang.t("Press a key ...") : (mapping.isUnbound() ? Lang.t("none") : mapping.getTranslatedKeyMessage().getString());
 			int bw = 110;
 			int bx = x + w - bw - 12;
 			boolean hover = inside(mx, my, bx, y + 4, bw, 20);
@@ -208,6 +217,23 @@ public class ModuleSettingsScreen extends Screen {
 			g.drawString(this.font, text, bx + (bw - this.font.width(text)) / 2, y + 10, WHITE, false);
 			if (click && hover) {
 				bindTarget = mapping;
+			}
+		});
+	}
+
+	private void language() {
+		rows.add((g, x, y, w, mx, my, click) -> {
+			g.drawString(this.font, Lang.t("Language"), x + 12, y + 10, WHITE, false);
+			String text = RlxConfig.german ? "Deutsch" : "English";
+			int bw = 110;
+			int bx = x + w - bw - 12;
+			boolean hover = inside(mx, my, bx, y + 4, bw, 20);
+			g.fill(bx, y + 4, bx + bw, y + 24, hover ? Theme.cardHover() : Theme.card());
+			g.drawString(this.font, text, bx + (bw - this.font.width(text)) / 2, y + 10, WHITE, false);
+			if (click && hover) {
+				RlxConfig.german = !RlxConfig.german;
+				RlxConfig.save();
+				this.minecraft.setScreen(forSettings(parent));
 			}
 		});
 	}
@@ -302,7 +328,7 @@ public class ModuleSettingsScreen extends Screen {
 		}
 
 		graphics.drawString(this.font, title, px + 12, py + 11, WHITE, false);
-		String sub = "Settings";
+		String sub = Lang.t("Settings");
 		graphics.drawString(this.font, sub, px + PW - 12 - this.font.width(sub), py + 11, Theme.muted(), false);
 
 		int y = py + 30;
@@ -315,7 +341,7 @@ public class ModuleSettingsScreen extends Screen {
 		boolean hover = inside(mouseX, mouseY, px + 12, by, PW - 24, 20);
 		graphics.fillGradient(px + 12, by, px + PW - 12, by + 20,
 				hover ? Theme.accent() : Theme.accent(), hover ? Theme.second() : Theme.second());
-		String done = bindTarget != null ? "Press a key  (ESC = remove)" : "Done";
+		String done = bindTarget != null ? Lang.t("Press a key  (ESC = remove)") : Lang.t("Done");
 		graphics.drawString(this.font, done, px + (PW - this.font.width(done)) / 2, by + 6, WHITE, false);
 		if (click && hover && bindTarget == null) {
 			this.onClose();
