@@ -8,7 +8,11 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,6 +49,17 @@ public class RlxClient implements ClientModInitializer {
 		RlxFeature.register(category);
 		RlxHud.register();
 		PauseMenuHook.register();
+
+		ClientTickEvents.START_CLIENT_TICK.register(dev.rlx.client.hud.Freelook::start);
+		ClientTickEvents.END_CLIENT_TICK.register(dev.rlx.client.hud.Freelook::end);
+
+		AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+			// nur eigene Angriffe zaehlen (im Einzelspieler feuert das Ereignis auch fuer den Server)
+			if (player instanceof LocalPlayer && entity instanceof LivingEntity) {
+				dev.rlx.client.hud.Combo.onHit();
+			}
+			return InteractionResult.PASS;
+		});
 
 		ClientLifecycleEvents.CLIENT_STOPPING.register(RlxFeature::restore);
 

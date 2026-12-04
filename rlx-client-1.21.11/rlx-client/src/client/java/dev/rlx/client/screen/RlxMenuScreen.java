@@ -80,6 +80,11 @@ public class RlxMenuScreen extends Screen {
 				() -> this.minecraft.setScreen(ModuleSettingsScreen.forCrosshair(this)));
 	}
 
+	private Card hitColor() {
+		return new Card("Hit Color", "Flash on hit", () -> RlxConfig.hitFlash, () -> RlxConfig.hitFlash = !RlxConfig.hitFlash, null, false,
+				() -> this.minecraft.setScreen(ModuleSettingsScreen.forHitColor(this)));
+	}
+
 	private static Card soon(String title) {
 		return new Card(title, "Coming soon", null, null, null, true, null);
 	}
@@ -98,21 +103,25 @@ public class RlxMenuScreen extends Screen {
 				l.add(module(RlxModule.COORDS));
 				l.add(module(RlxModule.ARMOR));
 				l.add(module(RlxModule.KEYS));
+				l.add(module(RlxModule.COMBO));
+				l.add(hitColor());
 				l.add(armorDurability());
 				l.add(feature(RlxFeature.FULLBRIGHT));
 				l.add(feature(RlxFeature.ZOOM));
 				l.add(crosshair());
 				l.add(soon("Motion Blur"));
-				l.add(soon("Freelook"));
+				l.add(feature(RlxFeature.FREELOOK));
 			}
 			case 1 -> {
 				l.add(module(RlxModule.CPS));
 				l.add(module(RlxModule.ARMOR));
 				l.add(armorDurability());
 				l.add(feature(RlxFeature.ZOOM));
+				l.add(module(RlxModule.COMBO));
+				l.add(hitColor());
 				l.add(crosshair());
 				l.add(info("Hitboxes", "Vanilla: F3 + B"));
-				l.add(soon("Freelook"));
+				l.add(feature(RlxFeature.FREELOOK));
 			}
 			case 2 -> {
 				l.add(feature(RlxFeature.FULLBRIGHT));
@@ -138,6 +147,7 @@ public class RlxMenuScreen extends Screen {
 						() -> this.minecraft.setScreen(ModuleSettingsScreen.forKey(this, "RLX Menu", RlxClient.menuKey()))));
 				l.add(feature(RlxFeature.FULLBRIGHT));
 				l.add(feature(RlxFeature.ZOOM));
+				l.add(feature(RlxFeature.FREELOOK));
 			}
 			default -> {
 				l.add(new Card("Arrange HUD", "Move & resize", null, () -> this.minecraft.setScreen(new HudEditorScreen(this)), null, false, null));

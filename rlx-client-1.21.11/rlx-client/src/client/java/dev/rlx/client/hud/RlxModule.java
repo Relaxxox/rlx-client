@@ -14,7 +14,8 @@ public enum RlxModule {
 	PING("ping", "Ping", 6, 50, false),
 	COORDS("coords", "Coordinates", 6, 72, false),
 	ARMOR("armor", "Armor HUD", 6, 96, true),
-	KEYS("keys", "Keystrokes", 6, 150, false);
+	KEYS("keys", "Keystrokes", 6, 150, false),
+	COMBO("combo", "Combo Counter", 6, 230, false);
 
 	private static final int PANEL_COLOR = 0x8C101018;
 	private static final int TEXT_COLOR = 0xFFFFFFFF;
@@ -100,6 +101,7 @@ public enum RlxModule {
 			case COORDS -> client.player == null
 					? "XYZ  0 64 0"
 					: "XYZ  " + client.player.getBlockX() + " " + client.player.getBlockY() + " " + client.player.getBlockZ();
+			case COMBO -> "Combo  " + Combo.count();
 			case ARMOR, KEYS -> "";
 		};
 	}

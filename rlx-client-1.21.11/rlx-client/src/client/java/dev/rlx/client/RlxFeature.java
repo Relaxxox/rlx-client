@@ -9,7 +9,8 @@ import net.minecraft.client.OptionInstance;
 /** Module mit Tastenbelegung (Toggle oder Halten): Fullbright, Zoom. */
 public enum RlxFeature {
 	FULLBRIGHT("fullbright", "Fullbright"),
-	ZOOM("zoom", "Zoom");
+	ZOOM("zoom", "Zoom"),
+	FREELOOK("freelook", "Freelook");
 
 	public final String key;
 	public final String label;
@@ -28,7 +29,7 @@ public enum RlxFeature {
 
 	/** Zoom kann auf "Halten" gestellt werden, alles andere schaltet per Tastendruck um. */
 	public boolean isHold() {
-		return this == ZOOM && RlxConfig.zoomHold;
+		return (this == ZOOM && RlxConfig.zoomHold) || (this == FREELOOK && RlxConfig.freelookHold);
 	}
 
 	public String modeText() {
@@ -72,6 +73,7 @@ public enum RlxFeature {
 		}
 		applyFullbright(client);
 		zoomFrame(client);
+		dev.rlx.client.hud.Combo.tick(client);
 	}
 
 	/** Echtes Fullbright: Helligkeit ("Gamma") weit ueber den Regler-Maximalwert setzen. */

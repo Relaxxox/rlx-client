@@ -37,6 +37,10 @@ public final class RlxHud {
 			drawCrosshair(graphics, client);
 		}
 
+		if (RlxConfig.hitFlash && client.screen == null) {
+			drawHit(graphics, client);
+		}
+
 		// Im HUD-Editor zeichnet der Editor die Elemente selbst.
 		if (!RlxConfig.masterHud || client.screen instanceof HudEditorScreen) {
 			return;
@@ -45,6 +49,25 @@ public final class RlxHud {
 			if (module.on) {
 				module.draw(graphics, client);
 			}
+		}
+	}
+
+	/** Kurzes Aufblitzen (Hitmarker) um das Fadenkreuz bei einem Treffer. */
+	private static void drawHit(GuiGraphics graphics, Minecraft client) {
+		long age = System.currentTimeMillis() - Combo.lastHit();
+		int dur = RlxConfig.hitDuration;
+		if (Combo.lastHit() == 0L || age >= dur) {
+			return;
+		}
+		int alpha = (int) (255 * (1.0 - (double) age / dur));
+		int color = (alpha << 24) | (RlxConfig.hitColor & 0xFFFFFF);
+		int cx = client.getWindow().getGuiScaledWidth() / 2;
+		int cy = client.getWindow().getGuiScaledHeight() / 2;
+		for (int i = 4; i <= 8; i++) {
+			graphics.fill(cx - i, cy - i, cx - i + 1, cy - i + 1, color);
+			graphics.fill(cx + i, cy - i, cx + i + 1, cy - i + 1, color);
+			graphics.fill(cx - i, cy + i, cx - i + 1, cy + i + 1, color);
+			graphics.fill(cx + i, cy + i, cx + i + 1, cy + i + 1, color);
 		}
 	}
 

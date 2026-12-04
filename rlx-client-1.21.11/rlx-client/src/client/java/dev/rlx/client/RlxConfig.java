@@ -34,6 +34,10 @@ public final class RlxConfig {
 	public static boolean keysMouse = true;
 	public static boolean keysSpace = true;
 	public static int keysColor = 0xFF7C5CFF;
+	public static boolean freelookHold = false;
+	public static boolean hitFlash = false;
+	public static int hitColor = 0xFFFF5555;
+	public static int hitDuration = 300;
 	public static boolean borderless = false;
 	public static int menuOpacity = 10;
 	public static int menuTheme = 0;
@@ -81,6 +85,10 @@ public final class RlxConfig {
 		boolean keysMouse = true;
 		boolean keysSpace = true;
 		int keysColor = 0xFF7C5CFF;
+		boolean freelookHold = false;
+		boolean hitFlash = false;
+		int hitColor = 0xFFFF5555;
+		int hitDuration = 300;
 		boolean borderless = false;
 		int menuOpacity = 10;
 		int menuTheme = 0;
@@ -117,6 +125,10 @@ public final class RlxConfig {
 			zoomSmoothness = Math.max(1, Math.min(5, d.zoomSmoothness));
 			crosshairPixelMode = d.crosshairPixelMode;
 			borderless = d.borderless;
+			freelookHold = d.freelookHold;
+			hitFlash = d.hitFlash;
+			hitColor = d.hitColor;
+			hitDuration = Math.max(100, Math.min(1000, d.hitDuration));
 			keysMouse = d.keysMouse;
 			keysSpace = d.keysSpace;
 			keysColor = d.keysColor;
@@ -160,6 +172,10 @@ public final class RlxConfig {
 		d.zoomSmoothness = zoomSmoothness;
 		d.crosshairPixelMode = crosshairPixelMode;
 		d.borderless = borderless;
+		d.freelookHold = freelookHold;
+		d.hitFlash = hitFlash;
+		d.hitColor = hitColor;
+		d.hitDuration = hitDuration;
 		d.keysMouse = keysMouse;
 		d.keysSpace = keysSpace;
 		d.keysColor = keysColor;

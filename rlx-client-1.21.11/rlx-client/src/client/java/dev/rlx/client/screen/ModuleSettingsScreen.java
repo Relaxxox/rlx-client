@@ -74,6 +74,9 @@ public class ModuleSettingsScreen extends Screen {
 		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, f.label);
 		s.toggle("Enabled", () -> f.on, () -> f.on = !f.on);
 		s.key("Keybind", f.mapping);
+		if (f == RlxFeature.FREELOOK) {
+			s.toggle("Hold key to look", () -> RlxConfig.freelookHold, () -> RlxConfig.freelookHold = !RlxConfig.freelookHold);
+		}
 		if (f == RlxFeature.ZOOM) {
 			s.toggle("Hold key to zoom", () -> RlxConfig.zoomHold, () -> RlxConfig.zoomHold = !RlxConfig.zoomHold);
 			s.toggle("Smooth zoom", () -> RlxConfig.zoomSmooth, () -> RlxConfig.zoomSmooth = !RlxConfig.zoomSmooth);
@@ -100,6 +103,16 @@ public class ModuleSettingsScreen extends Screen {
 				() -> RlxConfig.crosshairGap = Math.max(0, RlxConfig.crosshairGap - 1),
 				() -> RlxConfig.crosshairGap = Math.min(8, RlxConfig.crosshairGap + 1));
 		s.toggle("Outline", () -> RlxConfig.crosshairOutline, () -> RlxConfig.crosshairOutline = !RlxConfig.crosshairOutline);
+		return s;
+	}
+
+	public static ModuleSettingsScreen forHitColor(Screen parent) {
+		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, "Hit Color");
+		s.toggle("Enabled", () -> RlxConfig.hitFlash, () -> RlxConfig.hitFlash = !RlxConfig.hitFlash);
+		s.colors("Color", () -> RlxConfig.hitColor, v -> RlxConfig.hitColor = v);
+		s.step("Duration (ms)", () -> String.valueOf(RlxConfig.hitDuration),
+				() -> RlxConfig.hitDuration = Math.max(100, RlxConfig.hitDuration - 100),
+				() -> RlxConfig.hitDuration = Math.min(1000, RlxConfig.hitDuration + 100));
 		return s;
 	}
 
