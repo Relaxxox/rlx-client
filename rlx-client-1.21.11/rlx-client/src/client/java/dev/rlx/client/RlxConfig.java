@@ -38,6 +38,9 @@ public final class RlxConfig {
 	public static boolean hitFlash = false;
 	public static int hitColor = 0xFFFF5555;
 	public static int hitDuration = 300;
+	public static int saturationLevel = 5;
+	public static boolean contrastOn = false;
+	public static int contrastLevel = 5;
 	public static boolean german = false;
 	public static boolean brightnessOn = false;
 	public static int brightnessLevel = 5;
@@ -92,6 +95,9 @@ public final class RlxConfig {
 		boolean hitFlash = false;
 		int hitColor = 0xFFFF5555;
 		int hitDuration = 300;
+		int saturationLevel = 5;
+		boolean contrastOn = false;
+		int contrastLevel = 5;
 		boolean german = false;
 		boolean brightnessOn = false;
 		int brightnessLevel = 5;
@@ -103,6 +109,7 @@ public final class RlxConfig {
 		int winW;
 		int winH;
 		Map<String, Entry> modules = new HashMap<>();
+		Map<String, Boolean> features = new HashMap<>();
 	}
 
 	private RlxConfig() {
@@ -132,6 +139,9 @@ public final class RlxConfig {
 			crosshairPixelMode = d.crosshairPixelMode;
 			borderless = d.borderless;
 			german = d.german;
+			saturationLevel = Math.max(1, Math.min(10, d.saturationLevel));
+			contrastOn = d.contrastOn;
+			contrastLevel = Math.max(1, Math.min(10, d.contrastLevel));
 			brightnessOn = d.brightnessOn;
 			brightnessLevel = Math.max(1, Math.min(10, d.brightnessLevel));
 			freelookHold = d.freelookHold;
@@ -149,6 +159,12 @@ public final class RlxConfig {
 			winH = d.winH;
 			if (d.crosshairPixels != null && d.crosshairPixels.length == GRID * GRID) {
 				crosshairPixels = d.crosshairPixels;
+			}
+			if (d.features != null) {
+				for (RlxFeature f : RlxFeature.values()) {
+					Boolean e = d.features.get(f.key);
+					f.enabled = e == null || e;
+				}
 			}
 			if (d.modules != null) {
 				for (RlxModule m : RlxModule.values()) {
@@ -182,6 +198,9 @@ public final class RlxConfig {
 		d.crosshairPixelMode = crosshairPixelMode;
 		d.borderless = borderless;
 		d.german = german;
+		d.saturationLevel = saturationLevel;
+		d.contrastOn = contrastOn;
+		d.contrastLevel = contrastLevel;
 		d.brightnessOn = brightnessOn;
 		d.brightnessLevel = brightnessLevel;
 		d.freelookHold = freelookHold;
@@ -198,6 +217,9 @@ public final class RlxConfig {
 		d.winW = winW;
 		d.winH = winH;
 		d.crosshairPixels = crosshairPixels;
+		for (RlxFeature f : RlxFeature.values()) {
+			d.features.put(f.key, f.enabled);
+		}
 		for (RlxModule m : RlxModule.values()) {
 			Entry e = new Entry();
 			e.on = m.on;

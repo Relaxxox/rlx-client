@@ -65,7 +65,10 @@ public class RlxMenuScreen extends Screen {
 	}
 
 	private Card feature(RlxFeature f) {
-		return new Card(Lang.t(f.label), Lang.t(f.modeText()), () -> f.on, () -> f.on = !f.on, f.mapping, false,
+		return new Card(Lang.t(f.label), Lang.t(f.modeText()), () -> f.enabled, () -> {
+			f.enabled = !f.enabled;
+			f.on = false;
+		}, f.mapping, false,
 				() -> this.minecraft.setScreen(ModuleSettingsScreen.forFeature(this, f)));
 	}
 
@@ -84,6 +87,11 @@ public class RlxMenuScreen extends Screen {
 	private Card brightness() {
 		return new Card(Lang.t("Brightness"), "1 - 10", () -> RlxConfig.brightnessOn, () -> RlxConfig.brightnessOn = !RlxConfig.brightnessOn, null, false,
 				() -> this.minecraft.setScreen(ModuleSettingsScreen.forBrightness(this)));
+	}
+
+	private Card saturation() {
+		return new Card(Lang.t("Saturation"), Lang.t("Coming soon"), null, null, null, true,
+				() -> this.minecraft.setScreen(ModuleSettingsScreen.forSaturation(this)));
 	}
 
 	private Card hitColor() {
@@ -117,8 +125,7 @@ public class RlxMenuScreen extends Screen {
 				l.add(crosshair());
 				l.add(soon(Lang.t("Motion Blur")));
 				l.add(brightness());
-				l.add(soon(Lang.t("Saturation")));
-				l.add(soon(Lang.t("Contrast")));
+				l.add(saturation());
 				l.add(feature(RlxFeature.FREELOOK));
 			}
 			case 1 -> {
@@ -135,8 +142,7 @@ public class RlxMenuScreen extends Screen {
 			case 2 -> {
 				l.add(feature(RlxFeature.FULLBRIGHT));
 				l.add(brightness());
-				l.add(soon(Lang.t("Saturation")));
-				l.add(soon(Lang.t("Contrast")));
+				l.add(saturation());
 				l.add(crosshair());
 				l.add(soon(Lang.t("Motion Blur")));
 				l.add(info(Lang.t("Hitboxes"), "Vanilla: F3 + B"));
@@ -280,8 +286,8 @@ public class RlxMenuScreen extends Screen {
 				centered(graphics, Lang.t("Key: ") + keyName(c.key()), mid, cy + 62, Theme.muted());
 			}
 
-			if (hover && !c.soon()) {
-				if (clickL && c.click() != null) {
+			if (hover) {
+				if (clickL && !c.soon() && c.click() != null) {
 					c.click().run();
 					RlxConfig.save();
 				}

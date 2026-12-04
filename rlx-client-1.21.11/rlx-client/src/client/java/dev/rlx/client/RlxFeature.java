@@ -14,6 +14,9 @@ public enum RlxFeature {
 
 	public final String key;
 	public final String label;
+	/** Modul eingeschaltet (Taste funktioniert); wird gespeichert. */
+	public boolean enabled = true;
+	/** Gerade aktiv (z. B. es wird gezoomt). */
 	public boolean on;
 	public KeyMapping mapping;
 
@@ -63,8 +66,18 @@ public enum RlxFeature {
 	public static void tick(Minecraft client) {
 		Borderless.tick();
 		for (RlxFeature f : values()) {
+			if (!f.enabled) {
+				while (f.mapping.consumeClick()) {
+					// Taste ignorieren
+				}
+				f.on = false;
+				continue;
+			}
 			if (f.isHold()) {
-				f.on = client.screen == null && f.mapping.isDown();
+				// Im Menue den Zustand nicht veraendern (sonst geht "Enabled" beim Umschalten sofort wieder aus)
+				if (client.screen == null) {
+					f.on = f.mapping.isDown();
+				}
 			} else {
 				while (f.mapping.consumeClick()) {
 					f.on = !f.on;

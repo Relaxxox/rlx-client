@@ -1,6 +1,7 @@
 package dev.rlx.client.hud;
 
 import dev.rlx.client.RlxFeature;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 
@@ -14,6 +15,7 @@ public final class Freelook {
 	private static float lockPitch;
 	private static float freeYaw;
 	private static float freePitch;
+	private static CameraType savedCamera = CameraType.FIRST_PERSON;
 
 	private Freelook() {
 	}
@@ -35,8 +37,12 @@ public final class Freelook {
 			freeYaw = lockYaw;
 			freePitch = lockPitch;
 			active = true;
+			// wie bei der Freelook-Mod: Kamera in die dritte Person (hinten) schalten
+			savedCamera = client.options.getCameraType();
+			client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
 		} else if (!want && active) {
 			active = false;
+			client.options.setCameraType(savedCamera);
 			if (p != null) {
 				setRot(p, lockYaw, lockPitch);
 			}

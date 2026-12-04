@@ -37,7 +37,8 @@ public final class Lang {
 				{"Reset", "Zurücksetzen"}, {"No element", "Kein Element"}, {"Crosshair Editor", "Fadenkreuz-Editor"},
 				{"Preview", "Vorschau"}, {"Clear", "Leeren"}, {"Dot", "Punkt"}, {"Circle", "Kreis"},
 				{"Pixel crosshair: ON", "Pixel-Fadenkreuz: AN"}, {"Pixel crosshair: OFF", "Pixel-Fadenkreuz: AUS"},
-				{"Pressed", "Gedrückt"}
+				{"Pressed", "Gedrückt"}, {"Contrast level", "Kontraststufe"},
+				{"Effect not active yet (needs a shader)", "Effekt noch nicht aktiv (braucht einen Shader)"}
 		};
 		for (String[] p : pairs) {
 			DE.put(p[0], p[1]);

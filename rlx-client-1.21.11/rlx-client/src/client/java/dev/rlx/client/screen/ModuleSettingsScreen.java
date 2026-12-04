@@ -73,7 +73,10 @@ public class ModuleSettingsScreen extends Screen {
 
 	public static ModuleSettingsScreen forFeature(Screen parent, RlxFeature f) {
 		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, Lang.t(f.label));
-		s.toggle(Lang.t("Enabled"), () -> f.on, () -> f.on = !f.on);
+		s.toggle(Lang.t("Enabled"), () -> f.enabled, () -> {
+			f.enabled = !f.enabled;
+			f.on = false;
+		});
 		s.key(Lang.t("Keybind"), f.mapping);
 		if (f == RlxFeature.FREELOOK) {
 			s.toggle(Lang.t("Hold key to look"), () -> RlxConfig.freelookHold, () -> RlxConfig.freelookHold = !RlxConfig.freelookHold);
@@ -104,6 +107,15 @@ public class ModuleSettingsScreen extends Screen {
 				() -> RlxConfig.crosshairGap = Math.max(0, RlxConfig.crosshairGap - 1),
 				() -> RlxConfig.crosshairGap = Math.min(8, RlxConfig.crosshairGap + 1));
 		s.toggle(Lang.t("Outline"), () -> RlxConfig.crosshairOutline, () -> RlxConfig.crosshairOutline = !RlxConfig.crosshairOutline);
+		return s;
+	}
+
+	public static ModuleSettingsScreen forSaturation(Screen parent) {
+		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, Lang.t("Saturation"));
+		s.note(Lang.t("Effect not active yet (needs a shader)"));
+		s.slider("Saturation", 1, 10, () -> RlxConfig.saturationLevel, v -> RlxConfig.saturationLevel = v);
+		s.toggle("Contrast", () -> RlxConfig.contrastOn, () -> RlxConfig.contrastOn = !RlxConfig.contrastOn);
+		s.slider("Contrast level", 1, 10, () -> RlxConfig.contrastLevel, v -> RlxConfig.contrastLevel = v);
 		return s;
 	}
 
@@ -219,6 +231,11 @@ public class ModuleSettingsScreen extends Screen {
 				bindTarget = mapping;
 			}
 		});
+	}
+
+	private void note(String text) {
+		rows.add((g, x, y, w, mx, my, click) ->
+				g.drawString(this.font, text, x + 12, y + 10, Theme.muted(), false));
 	}
 
 	private void language() {
