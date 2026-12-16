@@ -600,9 +600,9 @@ window.rlx.onProgress((p) => {
 });
 
 window.rlx.onState((s) => {
-	const busy = s === "busy" || s === "running";
-	playBtn.disabled = busy;
-	playBtn.textContent = s === "running" ? "LÄUFT …" : s === "busy" ? "BITTE WARTEN …" : "LAUNCH GAME";
+	playBtn.disabled = s === "running";
+	playBtn.dataset.cancel = s === "busy" ? "1" : "";
+	playBtn.textContent = s === "running" ? "LÄUFT …" : s === "busy" ? "START ABBRECHEN" : "LAUNCH GAME";
 	if (s === "idle") {
 		refresh();
 		bar.classList.remove("indeterminate");
@@ -723,6 +723,10 @@ $("crash-copy").addEventListener("click", async () => {
 });
 
 playBtn.addEventListener("click", () => {
+	if (playBtn.dataset.cancel === "1") {
+		window.rlx.cancelLaunch();
+		return;
+	}
 	$("crash").hidden = true;
 });
 
@@ -738,6 +742,7 @@ function showContext(x, y, p) {
 		...((updates[p.id] || []).length
 			? [[`⟳ Mods aktualisieren (${updates[p.id].length})`, () => updatePack(p.id)]]
 			: []),
+		["Umbenennen", () => renamePack(p)],
 		["Öffnen", () => openPack(p.id)],
 		["Ordner öffnen", () => window.rlx.openFolder(p.id)],
 	];
@@ -750,8 +755,35 @@ function showContext(x, y, p) {
 		ctx.appendChild(b);
 	}
 	ctx.style.left = Math.min(x, window.innerWidth - 190) + "px";
-	ctx.style.top = Math.min(y, window.innerHeight - 130) + "px";
+	ctx.style.top = Math.min(y, window.innerHeight - 170) + "px";
 	ctx.hidden = false;
+}
+
+function renamePack(p) {
+	modal.textContent = "";
+	const card = el("div", "modal-card");
+	card.appendChild(el("h2", "", "Modpack umbenennen"));
+	const input = document.createElement("input");
+	input.type = "text";
+	input.maxLength = 40;
+	input.value = p.name;
+	card.appendChild(input);
+	const save = el("button", "solid", "Speichern");
+	save.addEventListener("click", async () => {
+		const data = await call(window.rlx.renameProfile(p.id, input.value));
+		if (data) {
+			modal.hidden = true;
+			applyState(data);
+		}
+	});
+	input.addEventListener("keydown", (e) => {
+		if (e.key === "Enter") save.click();
+	});
+	card.appendChild(save);
+	modal.appendChild(card);
+	modal.hidden = false;
+	input.focus();
+	input.select();
 }
 
 function showPlaytime(p) {

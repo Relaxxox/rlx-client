@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld("rlx", {
 	openLink: (key) => ipcRenderer.invoke("link", key),
 	toggleMod: (profileId, projectId) => ipcRenderer.invoke("mods:toggle", profileId, projectId),
 	removeMod: (profileId, projectId) => ipcRenderer.invoke("mods:remove", profileId, projectId),
+	cancelLaunch: () => ipcRenderer.invoke("launch:cancel"),
 	play: (profileId, ramGb) => ipcRenderer.invoke("play", profileId, ramGb),
 	openFolder: (profileId) => ipcRenderer.invoke("open-folder", profileId),
 	openLog: () => ipcRenderer.invoke("open-log"),

@@ -21,6 +21,8 @@ const UA = { "User-Agent": "RLX-Launcher/0.4.0 (rlx-client)" };
 
 let win = null;
 let busy = false;
+let cancelled = false;
+let gameProc = null;
 let mcAuth = null; // Minecraft-Login (msmc), nur im Speicher
 
 const LINKS = {
@@ -696,7 +698,12 @@ function analyzeCrash(lines, profileId, since, code) {
 async function play(profileId, ramGb) {
 	if (busy) return;
 	busy = true;
+	cancelled = false;
+	gameProc = null;
 	send("state", "busy");
+	const checkCancel = () => {
+		if (cancelled) throw new Error("__cancelled");
+	};
 	try {
 		const data = loadProfiles();
 		const profile = findProfile(data, profileId);
@@ -704,9 +711,13 @@ async function play(profileId, ramGb) {
 		saveProfiles(data);
 
 		const auth = await login(false);
+		checkCancel();
 		const java = await ensureJava(javaMajorFor(profile.mcVersion));
+		checkCancel();
 		const fabricId = await ensureFabric(profile.mcVersion);
+		checkCancel();
 		await ensureFabricApi(profile);
+		checkCancel();
 		installRlxMod(profile);
 
 		status(`Minecraft ${profile.mcVersion} wird gestartet (${profile.name}) …`);
@@ -752,6 +763,7 @@ async function play(profileId, ramGb) {
 		});
 		launcher.on("debug", (e) => log(`[debug] ${e}`));
 		launcher.on("data", (e) => {
+			if (cancelled) return;
 			log(`[game] ${e}`);
 			startTrack();
 			gameLines.push(String(e).trimEnd());
@@ -767,6 +779,11 @@ async function play(profileId, ramGb) {
 			send("state", "idle");
 			send("status", code === 0 ? "Bereit" : `Spiel beendet (Code ${code}). Siehe Log.`);
 			send("progress", 0);
+			gameProc = null;
+			if (cancelled) {
+				send("status", "Start abgebrochen");
+				return;
+			}
 			if (code !== 0 && code !== null && code !== undefined) {
 				send("crash", analyzeCrash(gameLines, profile.id, startedAt, code));
 			}
@@ -785,7 +802,19 @@ async function play(profileId, ramGb) {
 			},
 		});
 		if (!proc) throw new Error("Minecraft konnte nicht gestartet werden. Siehe Log.");
+		gameProc = proc;
+		if (cancelled) {
+			try { proc.kill(); } catch {}
+		}
 	} catch (err) {
+		if (err && err.message === "__cancelled") {
+			log("Start abgebrochen");
+			busy = false;
+			send("state", "idle");
+			send("progress", 0);
+			send("status", "Start abgebrochen");
+			return;
+		}
 		log(`FEHLER: ${err && err.stack ? err.stack : err}`);
 		busy = false;
 		send("state", "idle");
@@ -1036,6 +1065,16 @@ handle("mods:remove", (profileId, projectId) => {
 	profile.mods = profile.mods.filter((m) => m.projectId !== projectId);
 	saveProfiles(data);
 	return data;
+});
+
+ipcMain.handle("launch:cancel", () => {
+	if (!busy) return false;
+	cancelled = true;
+	send("status", "Start wird abgebrochen …");
+	if (gameProc) {
+		try { gameProc.kill(); } catch {}
+	}
+	return true;
 });
 
 ipcMain.handle("play", (_e, profileId, ramGb) => play(String(profileId), Number(ramGb) || 3));

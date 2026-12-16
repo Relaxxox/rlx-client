@@ -563,3 +563,4 @@ body.xmas .fill { background: linear-gradient(90deg, #e0343c, #3ddc84); }
 body.xmas .eyebrow { color: #7be3a0; }
 body.xmas .brand { color: #fff; }
 .xmas-row { margin-bottom: 10px; }
+.modal-card input { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2, #14141f); color: #fff; font: inherit; }
