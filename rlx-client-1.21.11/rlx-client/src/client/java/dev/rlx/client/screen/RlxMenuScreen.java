@@ -214,8 +214,8 @@ public class RlxMenuScreen extends Screen {
 
 	private static Item iconFor(String title) {
 		String[][] map = {
-				{"FPS", "clock"}, {"CPS", "stone_button"}, {"Ping", "redstone"}, {"Coordinates", "compass"},
-				{"Armor HUD", "diamond_chestplate"}, {"Keystrokes", "lever"}, {"Combo Counter", "diamond_sword"},
+				{"FPS", "clock"}, {"CPS", "iron_sword"}, {"Ping", "redstone"}, {"Coordinates", "compass"},
+				{"Armor HUD", "diamond_chestplate"}, {"Keystrokes", "oak_sign"}, {"Combo Counter", "diamond_sword"},
 				{"Potion Timer", "potion"}, {"Inventory HUD", "chest"}, {"Hit Color", "red_dye"},
 				{"Armor Durability", "anvil"}, {"Fullbright", "glowstone"}, {"Zoom", "spyglass"},
 				{"Crosshair", "arrow"}, {"Brightness", "lantern"}, {"Freelook", "ender_eye"},
@@ -226,7 +226,8 @@ public class RlxMenuScreen extends Screen {
 			if (title.equals(e[0]) || title.equals(Lang.t(e[0]))) {
 				return switch (e[1]) {
 					case "clock" -> Items.CLOCK;
-					case "stone_button" -> Items.STONE_BUTTON;
+					case "iron_sword" -> Items.IRON_SWORD;
+					case "oak_sign" -> Items.OAK_SIGN;
 					case "redstone" -> Items.REDSTONE;
 					case "compass" -> Items.COMPASS;
 					case "diamond_chestplate" -> Items.DIAMOND_CHESTPLATE;
@@ -253,6 +254,149 @@ public class RlxMenuScreen extends Screen {
 		return Items.PAPER;
 	}
 
+	private static boolean is(String t, String en) {
+		return t.equals(en) || t.equals(Lang.t(en));
+	}
+
+	private static void rect(GuiGraphics g, int x, int y, int w, int h, int c) {
+		g.fill(x, y, x + w, y + h, c);
+	}
+
+	private void badge(GuiGraphics g, int mid, int cy, String tag) {
+		g.fill(mid - 14, cy + 9, mid + 14, cy + 25, 0xFF0A0A18);
+		g.fillGradient(mid - 13, cy + 10, mid + 13, cy + 24, Theme.accent(), Theme.second());
+		centered(g, tag, mid, cy + 13, WHITE);
+	}
+
+	/** Eigene gezeichnete Symbole (statt Items). Gibt false zurueck, wenn es keins gibt. */
+	private boolean icon(GuiGraphics g, String t, int mid, int cy) {
+		int x = mid - 12;
+		int y = cy + 5;
+		int a = Theme.accent();
+		int b = Theme.second();
+		int white = 0xFFFFFFFF;
+		if (is(t, "Coordinates")) {
+			badge(g, mid, cy, "XYZ");
+		} else if (is(t, "RLX Menu") || is(t, "RLX Client")) {
+			badge(g, mid, cy, "RLX");
+		} else if (is(t, "Armor HUD")) {
+			for (int r = 0; r < 18; r++) {
+				int w = r < 10 ? 20 : Math.max(2, 20 - (r - 9) * 3);
+				rect(g, x + (24 - w) / 2, y + 3 + r, w, 1, r < 2 ? white : a);
+				if (w > 8) {
+					rect(g, x + (24 - (w - 6)) / 2, y + 3 + r, w - 6, 1, r < 2 ? white : b);
+				}
+			}
+		} else if (is(t, "Potion Timer")) {
+			rect(g, x + 8, y, 8, 2, 0xFFFFFFFF);
+			rect(g, x + 9, y + 2, 6, 6, 0xFFCFE6FF);
+			for (int r = 0; r < 14; r++) {
+				int w = Math.min(20, 8 + r * 2);
+				rect(g, x + (24 - w) / 2, y + 8 + r, w, 1, r < 3 ? 0xFFCFE6FF : 0xFF4F9CFF);
+			}
+			rect(g, x + 8, y + 15, 2, 2, white);
+		} else if (is(t, "Inventory HUD")) {
+			for (int i = 0; i < 3; i++) {
+				for (int j = 0; j < 3; j++) {
+					rect(g, x + 1 + i * 8, y + 1 + j * 8, 7, 7, 0xFF0A0A18);
+					rect(g, x + 2 + i * 8, y + 2 + j * 8, 5, 5, (i + j) % 2 == 0 ? a : b);
+				}
+			}
+		} else if (is(t, "Hit Color")) {
+			for (int i = 3; i < 10; i++) {
+				rect(g, x + 12 + i, y + 12 + i, 2, 2, 0xFFFF4D4D);
+				rect(g, x + 10 - i, y + 12 + i, 2, 2, 0xFFFF4D4D);
+				rect(g, x + 12 + i, y + 10 - i, 2, 2, 0xFFFF4D4D);
+				rect(g, x + 10 - i, y + 10 - i, 2, 2, 0xFFFF4D4D);
+			}
+		} else if (is(t, "Armor Durability")) {
+			rect(g, x, y + 8, 24, 9, 0xFF0A0A18);
+			rect(g, x + 1, y + 9, 13, 7, 0xFF2BFF4A);
+			rect(g, x + 14, y + 9, 5, 7, 0xFFFFD34D);
+			rect(g, x + 19, y + 9, 4, 7, 0xFFFF5050);
+			for (int i = 0; i < 4; i++) {
+				rect(g, x + 3 + i * 6, y + 19, 1, 3, Theme.muted());
+			}
+		} else if (is(t, "Fullbright")) {
+			int sun = 0xFFFFD34D;
+			rect(g, x + 8, y + 8, 8, 8, sun);
+			rect(g, x + 11, y + 1, 2, 5, sun);
+			rect(g, x + 11, y + 18, 2, 5, sun);
+			rect(g, x + 1, y + 11, 5, 2, sun);
+			rect(g, x + 18, y + 11, 5, 2, sun);
+			rect(g, x + 3, y + 3, 3, 3, sun);
+			rect(g, x + 18, y + 3, 3, 3, sun);
+			rect(g, x + 3, y + 18, 3, 3, sun);
+			rect(g, x + 18, y + 18, 3, 3, sun);
+		} else if (is(t, "Zoom")) {
+			rect(g, x + 4, y + 2, 10, 2, white);
+			rect(g, x + 4, y + 14, 10, 2, white);
+			rect(g, x + 2, y + 4, 2, 10, white);
+			rect(g, x + 14, y + 4, 2, 10, white);
+			rect(g, x + 4, y + 4, 10, 10, 0x663FA8FF);
+			for (int i = 0; i < 7; i++) {
+				rect(g, x + 15 + i, y + 15 + i, 3, 3, 0xFFB57A3A);
+			}
+		} else if (is(t, "Crosshair")) {
+			rect(g, x + 11, y + 2, 2, 7, white);
+			rect(g, x + 11, y + 15, 2, 7, white);
+			rect(g, x + 2, y + 11, 7, 2, white);
+			rect(g, x + 15, y + 11, 7, 2, white);
+			rect(g, x + 11, y + 11, 2, 2, a);
+		} else if (is(t, "Brightness")) {
+			int[] ws = {8, 12, 14, 16, 16, 14, 12, 10};
+			for (int i = 0; i < ws.length; i++) {
+				rect(g, x + (24 - ws[i]) / 2, y + 3 + i, ws[i], 1, 0xFFFFE27A);
+			}
+			rect(g, x + 8, y + 12, 8, 2, 0xFFB0B0C0);
+			rect(g, x + 9, y + 14, 6, 2, 0xFF8080A0);
+			rect(g, x + 10, y + 16, 4, 2, 0xFF8080A0);
+		} else if (is(t, "Freelook")) {
+			int[] ws = {6, 12, 18, 22, 24, 24, 22, 18, 12, 6};
+			for (int i = 0; i < ws.length; i++) {
+				rect(g, x + (24 - ws[i]) / 2, y + 7 + i, ws[i], 1, white);
+			}
+			rect(g, x + 9, y + 9, 6, 6, a);
+			rect(g, x + 11, y + 11, 2, 2, 0xFF0A0A18);
+		} else if (is(t, "Hitboxes")) {
+			rect(g, x + 7, y + 2, 13, 1, b);
+			rect(g, x + 7, y + 14, 13, 1, b);
+			rect(g, x + 7, y + 2, 1, 13, b);
+			rect(g, x + 19, y + 2, 1, 13, b);
+			rect(g, x + 3, y + 8, 13, 1, a);
+			rect(g, x + 3, y + 20, 13, 1, a);
+			rect(g, x + 3, y + 8, 1, 13, a);
+			rect(g, x + 15, y + 8, 1, 13, a);
+			for (int k = 0; k <= 6; k++) {
+				rect(g, x + 3 + k * 4 / 6, y + 8 - k, 1, 1, white);
+				rect(g, x + 15 + k * 4 / 6, y + 8 - k, 1, 1, white);
+				rect(g, x + 15 + k * 4 / 6, y + 20 - k, 1, 1, white);
+			}
+		} else if (is(t, "Arrange HUD")) {
+			rect(g, x + 11, y + 3, 2, 18, white);
+			rect(g, x + 3, y + 11, 18, 2, white);
+			rect(g, x + 9, y + 1, 6, 3, a);
+			rect(g, x + 9, y + 20, 6, 3, a);
+			rect(g, x + 1, y + 9, 3, 6, a);
+			rect(g, x + 20, y + 9, 3, 6, a);
+		} else if (is(t, "Reset HUD")) {
+			rect(g, x + 7, y + 6, 6, 2, white);
+			rect(g, x + 7, y + 18, 10, 2, white);
+			rect(g, x + 5, y + 8, 2, 10, white);
+			rect(g, x + 17, y + 13, 2, 5, white);
+			rect(g, x + 14, y + 5, 5, 2, 0xFFFF6A4D);
+			rect(g, x + 17, y + 5, 2, 5, 0xFFFF6A4D);
+		} else if (is(t, "HUD")) {
+			rect(g, x + 1, y + 3, 22, 18, 0xFF0A0A18);
+			g.fillGradient(x + 2, y + 4, x + 22, y + 8, a, b);
+			rect(g, x + 4, y + 11, 10, 2, b);
+			rect(g, x + 4, y + 15, 16, 2, a);
+		} else {
+			return false;
+		}
+		return true;
+	}
+
 	private void button(GuiGraphics g, int x, int y, int bw, int bh, String label, boolean hover, boolean filled) {
 		if (filled) {
 			g.fillGradient(x, y, x + bw, y + bh, hover ? Theme.mix(Theme.accent(), 0xFFFFFF, 0.2f) | 0xFF000000 : Theme.accent(), Theme.second());
@@ -276,6 +420,7 @@ public class RlxMenuScreen extends Screen {
 		int w = this.width;
 		int h = this.height;
 
+		Theme.designTint(graphics, 0, 0, w, h, 0.35f);
 		Theme.designOverlay(graphics, 0, 0, w, h);
 		Theme.xmasOverlay(graphics, 0, 0, w, h);
 
@@ -308,6 +453,8 @@ public class RlxMenuScreen extends Screen {
 
 		// Panel
 		graphics.fillGradient(0, 0, pw, ph, Theme.bgTop(), Theme.bgBottom());
+		Theme.designTint(graphics, 0, 0, pw, ph);
+		Theme.designOverlay(graphics, 0, 0, pw, ph);
 		graphics.fill(0, 0, pw, 1, Theme.line());
 		graphics.fill(0, ph - 1, pw, ph, Theme.line());
 		graphics.fill(0, 0, 1, ph, Theme.line());
@@ -367,12 +514,40 @@ public class RlxMenuScreen extends Screen {
 				graphics.fillGradient(cx, cy + cardH - 2, cx + cardW, cy + cardH, Theme.accent(), Theme.second());
 			}
 
-			// Item-Symbol
-			graphics.pose().pushMatrix();
-			graphics.pose().translate(mid - 12, cy + 5);
-			graphics.pose().scale(1.5f, 1.5f);
-			graphics.renderItem(new ItemStack(iconFor(c.title())), 0, 0);
-			graphics.pose().popMatrix();
+			// Symbol: eigene Zeichen fuer Ping und FPS, sonst ein Item
+			if (c.title().equals(Lang.t("Ping"))) {
+				int bx = mid - 12;
+				int by = cy + 5 + 24;
+				for (int b = 0; b < 5; b++) {
+					int bh2 = 6 + b * 4;
+					int bxx = bx + b * 5;
+					graphics.fill(bxx + 1, by - bh2 + 1, bxx + 5, by + 1, 0xFF00701A);
+					graphics.fill(bxx, by - bh2, bxx + 4, by, 0xFF2BFF4A);
+				}
+			} else if (c.title().equals(Lang.t("FPS")) || c.title().equals(Lang.t("CPS")) || c.title().equals(Lang.t("Combo Counter"))) {
+				String tag = c.title().equals(Lang.t("Combo Counter")) ? "x5" : c.title().equals(Lang.t("CPS")) ? "CPS" : "FPS";
+				graphics.fill(mid - 14, cy + 9, mid + 14, cy + 25, 0xFF0A0A18);
+				graphics.fillGradient(mid - 13, cy + 10, mid + 13, cy + 24, Theme.accent(), Theme.second());
+				centered(graphics, tag, mid, cy + 13, WHITE);
+			} else if (c.title().equals(Lang.t("Keystrokes"))) {
+				String[] keys = {"W", "A", "S", "D"};
+				int[][] pos = {{9, 0}, {0, 12}, {9, 12}, {18, 12}};
+				int kx = mid - 13;
+				int ky = cy + 5;
+				for (int k = 0; k < 4; k++) {
+					int px2 = kx + pos[k][0];
+					int py2 = ky + pos[k][1];
+					graphics.fill(px2, py2, px2 + 8, py2 + 11, 0xFF0A0A18);
+					graphics.fillGradient(px2 + 1, py2 + 1, px2 + 7, py2 + 10, Theme.accent(), Theme.second());
+					graphics.drawString(this.font, keys[k], px2 + 2, py2 + 2, WHITE, false);
+				}
+			} else if (!icon(graphics, c.title(), mid, cy)) {
+				graphics.pose().pushMatrix();
+				graphics.pose().translate(mid - 12, cy + 5);
+				graphics.pose().scale(1.5f, 1.5f);
+				graphics.renderItem(new ItemStack(iconFor(c.title())), 0, 0);
+				graphics.pose().popMatrix();
+			}
 
 			centered(graphics, c.title(), mid, cy + 33, c.soon() ? Theme.muted() : WHITE);
 

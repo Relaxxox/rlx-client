@@ -76,6 +76,38 @@ public final class Theme {
 
 	public static final String[] DESIGNS = {"Clean", "Sakura", "Snow", "Stars"};
 
+	public static void designTint(net.minecraft.client.gui.GuiGraphics g, int x, int y, int w, int h) {
+		designTint(g, x, y, w, h, 1f);
+	}
+
+	/** Faerbt den Hintergrund passend zum gewaehlten Design (Sakura rosa, Snow eisblau, Stars Nacht). */
+	public static void designTint(net.minecraft.client.gui.GuiGraphics g, int x, int y, int w, int h, float k) {
+		if (RlxConfig.xmas) {
+			return;
+		}
+		int top;
+		int bottom;
+		switch (RlxConfig.menuDesign) {
+			case 1 -> {
+				top = 0xFFFF86B8;
+				bottom = 0xFF7A3AA8;
+			}
+			case 2 -> {
+				top = 0xFF7FB8FF;
+				bottom = 0xFF1E3A78;
+			}
+			case 3 -> {
+				top = 0xFF141450;
+				bottom = 0xFF02020E;
+			}
+			default -> {
+				return;
+			}
+		}
+		int a = Math.round(0x66 * k);
+		g.fillGradient(x, y, x + w, y + h, (a << 24) | (top & 0xFFFFFF), (a << 24) | (bottom & 0xFFFFFF));
+	}
+
 	/** Hintergrund-Design des Menues: fallende Blueten, Schnee oder Sterne. */
 	public static void designOverlay(net.minecraft.client.gui.GuiGraphics g, int x, int y, int w, int h) {
 		int mode = RlxConfig.menuDesign;
@@ -84,17 +116,18 @@ public final class Theme {
 		}
 		long t = System.currentTimeMillis();
 		if (mode == 3) {
-			for (int i = 0; i < 70; i++) {
+			for (int i = 0; i < 110; i++) {
 				int sx = x + (i * 53 + 17) % w;
 				int sy = y + (i * 97 + 31) % h;
 				int a = 70 + (int) (150 * (0.5 + 0.5 * Math.sin(t / 450.0 + i * 1.7)));
 				int c = (a << 24) | (i % 3 == 0 ? 0xFFFFFF : i % 3 == 1 ? 0xB8C8FF : 0xD8B8FF);
-				g.fill(sx, sy, sx + 1 + (i % 4 == 0 ? 1 : 0), sy + 1 + (i % 4 == 0 ? 1 : 0), c);
+				int sz = i % 4 == 0 ? 3 : 2;
+				g.fill(sx, sy, sx + sz, sy + sz, c);
 			}
 			return;
 		}
-		int[] petal = {0xC0FFAACC, 0xC0FF8FB8, 0xC0FFC9DD};
-		for (int i = 0; i < (mode == 1 ? 55 : 80); i++) {
+		int[] petal = {0xF0FFB3D1, 0xF0FF8FB8, 0xF0FFD6E6};
+		for (int i = 0; i < (mode == 1 ? 90 : 110); i++) {
 			float sp = 0.018f + (i % 5) * 0.007f;
 			float fy = ((t * sp + i * 131) % (h + 20)) - 10;
 			float drift = mode == 1 ? (float) (t * 0.006f * (1 + i % 3)) : 0f;
@@ -103,10 +136,13 @@ public final class Theme {
 			int py = y + (int) fy;
 			if (mode == 1) {
 				boolean wide = (i + t / 600) % 2 == 0;
-				g.fill(px, py, px + (wide ? 3 : 2), py + (wide ? 2 : 3), petal[i % 3]);
+				int pw2 = wide ? 5 : 3;
+				int ph2 = wide ? 3 : 5;
+				g.fill(px, py, px + pw2, py + ph2, petal[i % 3]);
+				g.fill(px + 1, py + 1, px + 2, py + 2, 0xE0FFFFFF);
 			} else {
-				int s = 1 + (i % 3 == 0 ? 1 : 0);
-				g.fill(px, py, px + s, py + s, 0xCCFFFFFF);
+				int s = 2 + (i % 3 == 0 ? 1 : 0);
+				g.fill(px, py, px + s, py + s, 0xE6FFFFFF);
 			}
 		}
 	}
