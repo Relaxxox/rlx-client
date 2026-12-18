@@ -12,8 +12,8 @@ import net.minecraft.server.packs.repository.PackRepository;
 
 /** RLX Styles: farbige Item-/Block-Texturen als eingebaute Resource-Packs, die per Klick aktiviert werden. */
 public final class StyleManager {
-	public static final String[] CATS = {"elytra", "crystal", "gap", "pearl", "anchor", "glowstone", "obsidian", "totem", "glint"};
-	public static final String[] CAT_NAMES = {"Elytra", "Crystal", "Gap", "Pearl", "Anchor", "Glowstone", "Obsidian", "Totem", "Glint"};
+	public static final String[] CATS = {"elytra", "crystal", "gap", "pearl", "anchor", "glowstone", "obsidian", "armor", "totem", "glint"};
+	public static final String[] CAT_NAMES = {"Elytra", "Crystal", "Gap", "Pearl", "Anchor", "Glowstone", "Obsidian", "Armor", "Totem", "Glint"};
 	private static final String[] COLORS = {"red", "orange", "green", "cyan", "blue", "purple", "pink", "dark", "light"};
 
 	/** Alle Styles einer Kategorie ("default" zuerst). */

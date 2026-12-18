@@ -9,7 +9,7 @@ public final class Lang {
 
 	static {
 		String[][] pairs = {
-				{"Enabled", "Aktiviert"}, {"Styles", "Styles"}, {"Santa Hat", "Weihnachtsmütze"}, {"Totem", "Totem"}, {"Red", "Rot"}, {"Orange", "Orange"}, {"Green", "Grün"}, {"Cyan", "Cyan"}, {"Blue", "Blau"}, {"Purple", "Lila"}, {"Pink", "Pink"}, {"Dark", "Dunkel"}, {"Light", "Hell"}, {"Default", "Standard"}, {"Active", "Aktiv"}, {"Crystal", "Kristall"}, {"Pearl", "Perle"}, {"Anchor", "Anker"}, {"Glint", "Glanz"}, {"Click a style to use it", "Klicke einen Style zum Aktivieren"}, {"Size", "Größe"}, {"Durability", "Haltbarkeit"},
+				{"Enabled", "Aktiviert"}, {"Styles", "Styles"}, {"Design", "Design"}, {"Clean", "Schlicht"}, {"Sakura", "Kirschblüte"}, {"Snow", "Schnee"}, {"Stars", "Sterne"}, {"Arrange HUD", "HUD anordnen"}, {"Mod enabled", "Mod aktiv"}, {"Santa Hat", "Weihnachtsmütze"}, {"Totem", "Totem"}, {"Armor", "Rüstung"}, {"Red", "Rot"}, {"Orange", "Orange"}, {"Green", "Grün"}, {"Cyan", "Cyan"}, {"Blue", "Blau"}, {"Purple", "Lila"}, {"Pink", "Pink"}, {"Dark", "Dunkel"}, {"Light", "Hell"}, {"Default", "Standard"}, {"Active", "Aktiv"}, {"Crystal", "Kristall"}, {"Pearl", "Perle"}, {"Anchor", "Anker"}, {"Glint", "Glanz"}, {"Click a style to use it", "Klicke einen Style zum Aktivieren"}, {"Size", "Größe"}, {"Durability", "Haltbarkeit"},
 				{"Reset position & size", "Position & Größe zurücksetzen"}, {"Keybind", "Taste"},
 				{"Hold key to look", "Zum Umsehen halten"}, {"Smooth zoom", "Weicher Zoom"},
 				{"Smoothness", "Weichheit"}, {"Zoom FOV", "Zoom-FOV"}, {"Hold key to zoom", "Zum Zoomen halten"},

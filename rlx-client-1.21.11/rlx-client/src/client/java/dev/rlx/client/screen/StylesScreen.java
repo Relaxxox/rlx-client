@@ -17,9 +17,9 @@ import net.minecraft.network.chat.Component;
 public class StylesScreen extends Screen {
 	private static final int WHITE = 0xFFFFFFFF;
 	private static final int TOP = 56;
-	private static final int CARD_W = 80;
-	private static final int CARD_H = 84;
-	private static final int GAP = 8;
+	private static final int CARD_W = 76;
+	private static final int CARD_H = 74;
+	private static final int GAP = 10;
 	private static final int SCALE = 3;
 	private static final Map<String, int[]> PREVIEWS = new HashMap<>();
 
@@ -98,8 +98,10 @@ public class StylesScreen extends Screen {
 			String name = Lang.t(StyleManager.CAT_NAMES[i]);
 			int tw = this.font.width(name) + 16;
 			boolean hover = inside(mx, my, tx, 34, tw, 16);
-			g.fill(tx, 34, tx + tw, 50, i == cat ? Theme.accent() : hover ? Theme.cardHover() : Theme.card());
-			g.drawString(this.font, name, tx + 8, 38, WHITE, false);
+			g.drawString(this.font, name, tx + 8, 36, i == cat ? WHITE : hover ? Theme.accent() : Theme.muted(), false);
+			if (i == cat) {
+				g.fill(tx + 4, 47, tx + tw - 4, 49, Theme.accent());
+			}
 			if (click && hover) {
 				cat = i;
 			}
@@ -117,12 +119,9 @@ public class StylesScreen extends Screen {
 			int y = TOP + 14 + (i / cols) * (CARD_H + GAP);
 			boolean on = st.equals(active);
 			boolean hover = inside(mx, my, x, y, CARD_W, CARD_H);
-			g.fill(x, y, x + CARD_W, y + CARD_H, hover ? Theme.cardHover() : Theme.card());
+			g.fill(x, y, x + CARD_W, y + CARD_H, hover ? Theme.cardHover() : on ? Theme.mix(Theme.card(), Theme.accent(), 0.25f) | 0xFF000000 : Theme.card());
 			if (on) {
-				g.fill(x, y, x + CARD_W, y + 1, Theme.accent());
-				g.fill(x, y + CARD_H - 1, x + CARD_W, y + CARD_H, Theme.accent());
-				g.fill(x, y, x + 1, y + CARD_H, Theme.accent());
-				g.fill(x + CARD_W - 1, y, x + CARD_W, y + CARD_H, Theme.accent());
+				g.fill(x, y + CARD_H - 2, x + CARD_W, y + CARD_H, Theme.accent());
 			}
 			int[] px = preview(c, st);
 			int ox = x + (CARD_W - 16 * SCALE) / 2;
@@ -136,10 +135,7 @@ public class StylesScreen extends Screen {
 					}
 				}
 			}
-			centered(g, Lang.t(StyleManager.styleName(st)), x + CARD_W / 2, y + CARD_H - 26, WHITE);
-			if (on) {
-				centered(g, Lang.t("Active"), x + CARD_W / 2, y + CARD_H - 14, Theme.accent());
-			}
+			centered(g, Lang.t(StyleManager.styleName(st)), x + CARD_W / 2, y + CARD_H - 20, on ? WHITE : Theme.muted());
 			if (click && hover && !on) {
 				StyleManager.apply(c, st);
 				return;

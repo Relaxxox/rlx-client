@@ -49,6 +49,7 @@ public final class RlxConfig {
 	public static int menuOpacity = 10;
 	public static int menuTheme = 0;
 	public static boolean xmas = false;
+	public static int menuDesign = 1;
 	public static boolean fullbrightOn = false;
 	public static int winX;
 	public static int winY;
@@ -109,6 +110,7 @@ public final class RlxConfig {
 		int menuOpacity = 10;
 		int menuTheme = 0;
 		boolean xmas = false;
+		int menuDesign = 1;
 		boolean fullbrightOn = false;
 		int winX;
 		int winY;
@@ -161,6 +163,7 @@ public final class RlxConfig {
 			menuOpacity = Math.max(1, Math.min(10, d.menuOpacity));
 			menuTheme = Math.max(0, Math.min(Theme.THEMES.length - 1, d.menuTheme));
 			xmas = d.xmas;
+			menuDesign = Math.max(0, Math.min(3, d.menuDesign));
 			fullbrightOn = d.fullbrightOn;
 			winX = d.winX;
 			winY = d.winY;
@@ -224,6 +227,7 @@ public final class RlxConfig {
 		d.menuOpacity = menuOpacity;
 		d.menuTheme = menuTheme;
 		d.xmas = xmas;
+		d.menuDesign = menuDesign;
 		d.fullbrightOn = fullbrightOn;
 		d.winX = winX;
 		d.winY = winY;

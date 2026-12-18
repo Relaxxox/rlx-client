@@ -12,6 +12,9 @@ import org.lwjgl.glfw.GLFW;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -209,6 +212,56 @@ public class RlxMenuScreen extends Screen {
 		g.drawString(this.font, text, cx - this.font.width(text) / 2, y, color, false);
 	}
 
+	private static Item iconFor(String title) {
+		String[][] map = {
+				{"FPS", "clock"}, {"CPS", "stone_button"}, {"Ping", "redstone"}, {"Coordinates", "compass"},
+				{"Armor HUD", "diamond_chestplate"}, {"Keystrokes", "lever"}, {"Combo Counter", "diamond_sword"},
+				{"Potion Timer", "potion"}, {"Inventory HUD", "chest"}, {"Hit Color", "red_dye"},
+				{"Armor Durability", "anvil"}, {"Fullbright", "glowstone"}, {"Zoom", "spyglass"},
+				{"Crosshair", "arrow"}, {"Brightness", "lantern"}, {"Freelook", "ender_eye"},
+				{"Hitboxes", "armor_stand"}, {"RLX Menu", "nether_star"}, {"Arrange HUD", "item_frame"},
+				{"Reset HUD", "barrier"}, {"HUD", "painting"}, {"RLX Client", "book"}
+		};
+		for (String[] e : map) {
+			if (title.equals(e[0]) || title.equals(Lang.t(e[0]))) {
+				return switch (e[1]) {
+					case "clock" -> Items.CLOCK;
+					case "stone_button" -> Items.STONE_BUTTON;
+					case "redstone" -> Items.REDSTONE;
+					case "compass" -> Items.COMPASS;
+					case "diamond_chestplate" -> Items.DIAMOND_CHESTPLATE;
+					case "lever" -> Items.LEVER;
+					case "diamond_sword" -> Items.DIAMOND_SWORD;
+					case "potion" -> Items.POTION;
+					case "chest" -> Items.CHEST;
+					case "red_dye" -> Items.RED_DYE;
+					case "anvil" -> Items.ANVIL;
+					case "glowstone" -> Items.GLOWSTONE;
+					case "spyglass" -> Items.SPYGLASS;
+					case "arrow" -> Items.ARROW;
+					case "lantern" -> Items.LANTERN;
+					case "ender_eye" -> Items.ENDER_EYE;
+					case "armor_stand" -> Items.ARMOR_STAND;
+					case "nether_star" -> Items.NETHER_STAR;
+					case "item_frame" -> Items.ITEM_FRAME;
+					case "barrier" -> Items.BARRIER;
+					case "painting" -> Items.PAINTING;
+					default -> Items.BOOK;
+				};
+			}
+		}
+		return Items.PAPER;
+	}
+
+	private void button(GuiGraphics g, int x, int y, int bw, int bh, String label, boolean hover, boolean filled) {
+		if (filled) {
+			g.fillGradient(x, y, x + bw, y + bh, hover ? Theme.mix(Theme.accent(), 0xFFFFFF, 0.2f) | 0xFF000000 : Theme.accent(), Theme.second());
+		} else {
+			g.fill(x, y, x + bw, y + bh, hover ? Theme.cardHover() : Theme.card());
+		}
+		g.drawString(this.font, label, x + (bw - this.font.width(label)) / 2, y + (bh - 8) / 2, WHITE, false);
+	}
+
 	@Override
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
 		super.render(graphics, mouseX, mouseY, delta);
@@ -223,68 +276,122 @@ public class RlxMenuScreen extends Screen {
 		int w = this.width;
 		int h = this.height;
 
-		graphics.fillGradient(0, 0, w, h, Theme.bgTop(), Theme.bgBottom());
+		Theme.designOverlay(graphics, 0, 0, w, h);
 		Theme.xmasOverlay(graphics, 0, 0, w, h);
-		graphics.fill(0, 0, w, TOP, Theme.bar());
-		graphics.fill(0, TOP, w, TOP + 1, Theme.line());
-		graphics.fill(0, h - BOTTOM, w, h, Theme.bar());
-		int segs = 24;
-		for (int i = 0; i < segs; i++) {
-			graphics.fill(w * i / segs, 0, w * (i + 1) / segs, 2, mix(Theme.accent(), Theme.second(), i / (float) (segs - 1)));
-		}
 
-		// Kopf: oben links "RLX CONFIG", daneben Kategorie + Beschreibung
-		graphics.drawString(this.font, "RLX", 12, 9, Theme.accent(), false);
-		graphics.drawString(this.font, " CONFIG", 12 + this.font.width("RLX"), 9, Theme.second(), false);
-		graphics.drawString(this.font, "RLX Client", 12, 21, Theme.muted(), false);
-
-		// Karten
 		List<Card> cards = new ArrayList<>();
 		for (Card c0 : cards()) {
 			if (query.isEmpty() || c0.title().toLowerCase().contains(query)) {
 				cards.add(c0);
 			}
 		}
+
+		final int pw = 520;
+		final int pad = 14;
+		final int gap = 8;
+		final int cols = 4;
+		int cardW = (pw - 2 * pad - (cols - 1) * gap) / cols;
+		int cardH = 60;
+		int rows = Math.max(1, (cards.size() + cols - 1) / cols);
+		int ph = 66 + rows * (cardH + gap) + 30;
+		float s = Math.min(1f, Math.min((w - 12f) / pw, (h - 12f) / ph));
+		int ox = Math.round((w - pw * s) / 2f);
+		int oy = Math.round((h - ph * s) / 2f);
+		int mx = Math.round((mouseX - ox) / s);
+		int my = Math.round((mouseY - oy) / s);
+
+		Runnable pending = null;
+
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(ox, oy);
+		graphics.pose().scale(s, s);
+
+		// Panel
+		graphics.fillGradient(0, 0, pw, ph, Theme.bgTop(), Theme.bgBottom());
+		graphics.fill(0, 0, pw, 1, Theme.line());
+		graphics.fill(0, ph - 1, pw, ph, Theme.line());
+		graphics.fill(0, 0, 1, ph, Theme.line());
+		graphics.fill(pw - 1, 0, pw, ph, Theme.line());
+		int segs = 26;
+		for (int i = 0; i < segs; i++) {
+			graphics.fill(pw * i / segs, 0, pw * (i + 1) / segs, 2, mix(Theme.accent(), Theme.second(), i / (float) (segs - 1)));
+		}
+
+		// Titel (gross, in der Mitte)
+		int tw = this.font.width("RLX CONFIG");
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(pw / 2f - tw * 1.8f / 2f, 9);
+		graphics.pose().scale(1.8f, 1.8f);
+		graphics.drawString(this.font, "RLX", 0, 0, Theme.accent(), false);
+		graphics.drawString(this.font, " CONFIG", this.font.width("RLX"), 0, Theme.second(), false);
+		graphics.pose().popMatrix();
+		centered(graphics, "RLX Client", pw / 2, 27, Theme.muted());
+
+		// Oben rechts: Styles + Settings
+		int bw = 58;
+		int bx2 = pw - pad - bw;
+		int bx1 = bx2 - bw - 6;
+		boolean hs = inside(mx, my, bx2, 8, bw, 16);
+		boolean hy = inside(mx, my, bx1, 8, bw, 16);
+		button(graphics, bx2, 8, bw, 16, Lang.t("Settings"), hs, true);
+		button(graphics, bx1, 8, bw, 16, Lang.t("Styles"), hy, true);
+		if (clickL && hs) {
+			pending = () -> this.minecraft.setScreen(ModuleSettingsScreen.forSettings(this));
+		} else if (clickL && hy) {
+			pending = () -> this.minecraft.setScreen(new StylesScreen(this));
+		}
+		graphics.drawString(this.font, "v0.9", pad, 12, Theme.muted(), false);
+
+		// Suche
+		int sy = 40;
+		graphics.fill(pad, sy, pw - pad, sy + 18, Theme.card());
+		graphics.fill(pad, sy + 17, pw - pad, sy + 18, query.isEmpty() ? 0xFF4A4A78 : Theme.accent());
+		if (query.isEmpty()) {
+			centered(graphics, Lang.t("Search modules ..."), pw / 2, sy + 5, Theme.muted());
+		} else {
+			boolean blink = (System.currentTimeMillis() / 500) % 2 == 0;
+			centered(graphics, query + (blink ? "_" : ""), pw / 2, sy + 5, WHITE);
+		}
+
+		// Karten
 		for (int i = 0; i < cards.size(); i++) {
 			Card c = cards.get(i);
-			int cx = cardX(i);
-			int cy = cardY(i);
-			if (cy + CARD_H > h - BOTTOM) {
-				continue;
-			}
-			boolean hover = inside(mouseX, mouseY, cx, cy, CARD_W, CARD_H);
+			int cx = pad + (i % cols) * (cardW + gap);
+			int cy = 66 + (i / cols) * (cardH + gap);
+			boolean hover = inside(mx, my, cx, cy, cardW, cardH);
 			boolean on = c.on() != null && c.on().getAsBoolean();
-			int mid = cx + CARD_W / 2;
+			int mid = cx + cardW / 2;
 
-			graphics.fill(cx, cy, cx + CARD_W, cy + CARD_H, hover && !c.soon() ? Theme.cardHover() : Theme.card());
+			graphics.fill(cx, cy, cx + cardW, cy + cardH, hover && !c.soon() ? Theme.cardHover() : Theme.card());
 			if (on) {
-				graphics.fill(cx, cy, cx + CARD_W / 2, cy + 1, Theme.accent());
-				graphics.fill(cx + CARD_W / 2, cy, cx + CARD_W, cy + 1, Theme.second());
+				graphics.fillGradient(cx, cy + cardH - 2, cx + cardW, cy + cardH, Theme.accent(), Theme.second());
 			}
 
-			// Icon-Kachel mit Anfangsbuchstabe
-			int ix = mid - 10;
-			graphics.fill(ix, cy + 8, ix + 20, cy + 28, c.soon() ? 0xFF3A3A58 : (on ? Theme.accent() : Theme.cardHover()));
-			centered(graphics, c.title().substring(0, 1), mid, cy + 14, c.soon() ? Theme.muted() : WHITE);
+			// Item-Symbol
+			graphics.pose().pushMatrix();
+			graphics.pose().translate(mid - 12, cy + 5);
+			graphics.pose().scale(1.5f, 1.5f);
+			graphics.renderItem(new ItemStack(iconFor(c.title())), 0, 0);
+			graphics.pose().popMatrix();
 
 			centered(graphics, c.title(), mid, cy + 33, c.soon() ? Theme.muted() : WHITE);
 
 			if (c.soon()) {
-				centered(graphics, Lang.t("Soon"), mid, cy + 47, Theme.muted());
+				centered(graphics, Lang.t("Soon"), mid, cy + 46, Theme.muted());
 			} else if (c.on() != null) {
 				int sx = mid - 13;
-				int sy = cy + 46;
-				graphics.fill(sx, sy, sx + 26, sy + 10, on ? Theme.accent() : 0xFF4A4A78);
+				int sw2 = cy + 46;
+				graphics.fill(sx, sw2, sx + 26, sw2 + 10, on ? Theme.accent() : 0xFF4A4A78);
 				int knob = on ? sx + 17 : sx + 1;
-				graphics.fill(knob, sy + 1, knob + 8, sy + 9, WHITE);
+				graphics.fill(knob, sw2 + 1, knob + 8, sw2 + 9, WHITE);
 			} else if (c.click() != null) {
-				centered(graphics, Lang.t("Open"), mid, cy + 47, Theme.second());
+				centered(graphics, Lang.t("Open"), mid, cy + 46, Theme.second());
 			} else {
-				centered(graphics, c.sub(), mid, cy + 47, Theme.muted());
+				centered(graphics, c.sub(), mid, cy + 46, Theme.muted());
 			}
 
-			if (c.key() != null) {
-				centered(graphics, Lang.t("Key: ") + keyName(c.key()), mid, cy + 62, Theme.muted());
+			if (c.key() != null && !c.key().isUnbound()) {
+				graphics.drawString(this.font, keyName(c.key()), cx + 4, cy + 4, Theme.muted(), false);
 			}
 
 			if (hover) {
@@ -293,46 +400,39 @@ public class RlxMenuScreen extends Screen {
 					RlxConfig.save();
 				}
 				if (clickR && c.settings() != null) {
-					c.settings().run();
-					return;
+					Runnable st = c.settings();
+					pending = st;
 				}
 			}
 		}
 
-		// Suchleiste oben rechts
-		int sw = 170;
-		int sx = w - sw - 10;
-		graphics.fill(sx, 9, sx + sw, 27, Theme.card());
-		graphics.fill(sx, 26, sx + sw, 27, query.isEmpty() ? 0xFF4A4A78 : Theme.accent());
-		if (query.isEmpty()) {
-			graphics.drawString(this.font, Lang.t("Search modules ..."), sx + 6, 14, Theme.muted(), false);
-		} else {
-			boolean blink = (System.currentTimeMillis() / 500) % 2 == 0;
-			graphics.drawString(this.font, query + (blink ? "_" : ""), sx + 6, 14, WHITE, false);
+		// Unterleiste: HUD anordnen | Design | Mod aktiv
+		int fy = ph - 26;
+		int fw = (pw - 2 * pad - 2 * gap) / 3;
+		int f1 = pad;
+		int f2 = pad + fw + gap;
+		int f3 = pad + 2 * (fw + gap);
+		boolean h1 = inside(mx, my, f1, fy, fw, 18);
+		boolean h2 = inside(mx, my, f2, fy, fw, 18);
+		boolean h3 = inside(mx, my, f3, fy, fw, 18);
+		button(graphics, f1, fy, fw, 18, Lang.t("Arrange HUD"), h1, false);
+		button(graphics, f2, fy, fw, 18, Lang.t("Design") + ": " + Lang.t(Theme.DESIGNS[RlxConfig.menuDesign]), h2, false);
+		button(graphics, f3, fy, fw, 18, Lang.t("Mod enabled") + "  -  " + (RlxConfig.masterHud ? "ON" : "OFF"), h3, false);
+		if (clickL && h1) {
+			pending = () -> this.minecraft.setScreen(new HudEditorScreen(this));
+		} else if (clickL && h2) {
+			RlxConfig.menuDesign = (RlxConfig.menuDesign + 1) % Theme.DESIGNS.length;
+			RlxConfig.save();
+		} else if (clickL && h3) {
+			RlxConfig.masterHud = !RlxConfig.masterHud;
+			RlxConfig.save();
 		}
 
-		// Settings-Knopf links neben der Suche
-		int stx = sx - 78;
-		boolean sth = inside(mouseX, mouseY, stx, 9, 70, 18);
-		graphics.fillGradient(stx, 9, stx + 70, 27, sth ? Theme.mix(Theme.accent(), 0xFFFFFF, 0.2f) | 0xFF000000 : Theme.accent(), Theme.second());
-		centered(graphics, Lang.t("Settings"), stx + 35, 14, WHITE);
-		if (clickL && sth) {
-			this.minecraft.setScreen(ModuleSettingsScreen.forSettings(this));
-			return;
-		}
+		graphics.pose().popMatrix();
 
-		// Styles-Knopf
-		int sty = stx - 78;
-		boolean syh = inside(mouseX, mouseY, sty, 9, 70, 18);
-		graphics.fillGradient(sty, 9, sty + 70, 27, syh ? Theme.mix(Theme.accent(), 0xFFFFFF, 0.2f) | 0xFF000000 : Theme.accent(), Theme.second());
-		centered(graphics, Lang.t("Styles"), sty + 35, 14, WHITE);
-		if (clickL && syh) {
-			this.minecraft.setScreen(new StylesScreen(this));
-			return;
+		if (pending != null) {
+			pending.run();
 		}
-
-		// Unterleiste
-		graphics.drawString(this.font, "RLX Client", 12, h - 17, Theme.muted(), false);
 	}
 
 	private static String keyName(KeyMapping key) {
