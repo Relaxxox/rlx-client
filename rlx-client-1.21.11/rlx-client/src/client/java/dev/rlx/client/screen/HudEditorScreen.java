@@ -139,6 +139,7 @@ public class HudEditorScreen extends Screen {
 
 		// Panel in der Mitte
 		graphics.fillGradient(px, py, px + PW, py + PH, Theme.bgTop(), Theme.bgBottom());
+		Theme.xmasOverlay(graphics, px, py, PW, PH);
 		int segs = 20;
 		for (int i = 0; i < segs; i++) {
 			int a = Theme.accent();

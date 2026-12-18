@@ -41,12 +41,14 @@ public final class RlxConfig {
 	public static int saturationLevel = 5;
 	public static boolean contrastOn = false;
 	public static int contrastLevel = 5;
+	public static boolean invHotbar = false;
 	public static boolean german = false;
 	public static boolean brightnessOn = false;
 	public static int brightnessLevel = 5;
 	public static boolean borderless = false;
 	public static int menuOpacity = 10;
 	public static int menuTheme = 0;
+	public static boolean xmas = false;
 	public static int winX;
 	public static int winY;
 	public static int winW;
@@ -98,12 +100,14 @@ public final class RlxConfig {
 		int saturationLevel = 5;
 		boolean contrastOn = false;
 		int contrastLevel = 5;
+		boolean invHotbar = false;
 		boolean german = false;
 		boolean brightnessOn = false;
 		int brightnessLevel = 5;
 		boolean borderless = false;
 		int menuOpacity = 10;
 		int menuTheme = 0;
+		boolean xmas = false;
 		int winX;
 		int winY;
 		int winW;
@@ -139,6 +143,7 @@ public final class RlxConfig {
 			crosshairPixelMode = d.crosshairPixelMode;
 			borderless = d.borderless;
 			german = d.german;
+			invHotbar = d.invHotbar;
 			saturationLevel = Math.max(1, Math.min(10, d.saturationLevel));
 			contrastOn = d.contrastOn;
 			contrastLevel = Math.max(1, Math.min(10, d.contrastLevel));
@@ -153,6 +158,7 @@ public final class RlxConfig {
 			keysColor = d.keysColor;
 			menuOpacity = Math.max(1, Math.min(10, d.menuOpacity));
 			menuTheme = Math.max(0, Math.min(Theme.THEMES.length - 1, d.menuTheme));
+			xmas = d.xmas;
 			winX = d.winX;
 			winY = d.winY;
 			winW = d.winW;
@@ -198,6 +204,7 @@ public final class RlxConfig {
 		d.crosshairPixelMode = crosshairPixelMode;
 		d.borderless = borderless;
 		d.german = german;
+		d.invHotbar = invHotbar;
 		d.saturationLevel = saturationLevel;
 		d.contrastOn = contrastOn;
 		d.contrastLevel = contrastLevel;
@@ -212,6 +219,7 @@ public final class RlxConfig {
 		d.keysColor = keysColor;
 		d.menuOpacity = menuOpacity;
 		d.menuTheme = menuTheme;
+		d.xmas = xmas;
 		d.winX = winX;
 		d.winY = winY;
 		d.winW = winW;

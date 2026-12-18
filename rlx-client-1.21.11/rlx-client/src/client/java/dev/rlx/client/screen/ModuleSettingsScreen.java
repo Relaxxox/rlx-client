@@ -58,6 +58,9 @@ public class ModuleSettingsScreen extends Screen {
 		if (m == RlxModule.ARMOR) {
 			s.toggle(Lang.t("Durability"), () -> RlxConfig.armorDurability, () -> RlxConfig.armorDurability = !RlxConfig.armorDurability);
 		}
+		if (m == RlxModule.INVENTORY) {
+			s.toggle("Show hotbar", () -> RlxConfig.invHotbar, () -> RlxConfig.invHotbar = !RlxConfig.invHotbar);
+		}
 		if (m == RlxModule.KEYS) {
 			s.toggle(Lang.t("Mouse buttons"), () -> RlxConfig.keysMouse, () -> RlxConfig.keysMouse = !RlxConfig.keysMouse);
 			s.toggle(Lang.t("Space bar"), () -> RlxConfig.keysSpace, () -> RlxConfig.keysSpace = !RlxConfig.keysSpace);
@@ -130,9 +133,6 @@ public class ModuleSettingsScreen extends Screen {
 		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, Lang.t("Hit Color"));
 		s.toggle(Lang.t("Enabled"), () -> RlxConfig.hitFlash, () -> RlxConfig.hitFlash = !RlxConfig.hitFlash);
 		s.colors(Lang.t("Color"), () -> RlxConfig.hitColor, v -> RlxConfig.hitColor = v);
-		s.step(Lang.t("Duration (ms)"), () -> String.valueOf(RlxConfig.hitDuration),
-				() -> RlxConfig.hitDuration = Math.max(100, RlxConfig.hitDuration - 100),
-				() -> RlxConfig.hitDuration = Math.min(1000, RlxConfig.hitDuration + 100));
 		return s;
 	}
 
@@ -142,6 +142,10 @@ public class ModuleSettingsScreen extends Screen {
 		s.toggle(Lang.t("Borderless fullscreen"), () -> RlxConfig.borderless, () -> Borderless.set(!RlxConfig.borderless));
 		s.slider(Lang.t("Menu opacity"), 1, 10, () -> RlxConfig.menuOpacity, v -> RlxConfig.menuOpacity = v);
 		s.themes(Lang.t("Menu color"));
+		s.toggle(Lang.t("Christmas"), () -> RlxConfig.xmas, () -> {
+			RlxConfig.xmas = !RlxConfig.xmas;
+			RlxConfig.save();
+		});
 		return s;
 	}
 
@@ -334,6 +338,7 @@ public class ModuleSettingsScreen extends Screen {
 		int py = (this.height - ph) / 2;
 
 		graphics.fillGradient(px, py, px + PW, py + ph, Theme.bgTop(), Theme.bgBottom());
+		Theme.xmasOverlay(graphics, px, py, PW, ph);
 		int segs = 20;
 		for (int i = 0; i < segs; i++) {
 			int a = Theme.accent();

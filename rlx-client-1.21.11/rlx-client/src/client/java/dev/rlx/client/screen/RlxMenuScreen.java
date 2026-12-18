@@ -95,7 +95,7 @@ public class RlxMenuScreen extends Screen {
 	}
 
 	private Card hitColor() {
-		return new Card(Lang.t("Hit Color"), Lang.t("Flash on hit"), () -> RlxConfig.hitFlash, () -> RlxConfig.hitFlash = !RlxConfig.hitFlash, null, false,
+		return new Card(Lang.t("Hit Color"), Lang.t("Tint on hit"), () -> RlxConfig.hitFlash, () -> RlxConfig.hitFlash = !RlxConfig.hitFlash, null, false,
 				() -> this.minecraft.setScreen(ModuleSettingsScreen.forHitColor(this)));
 	}
 
@@ -118,6 +118,8 @@ public class RlxMenuScreen extends Screen {
 				l.add(module(RlxModule.ARMOR));
 				l.add(module(RlxModule.KEYS));
 				l.add(module(RlxModule.COMBO));
+				l.add(module(RlxModule.POTIONS));
+				l.add(module(RlxModule.INVENTORY));
 				l.add(hitColor());
 				l.add(armorDurability());
 				l.add(feature(RlxFeature.FULLBRIGHT));
@@ -153,6 +155,9 @@ public class RlxMenuScreen extends Screen {
 				l.add(module(RlxModule.PING));
 				l.add(module(RlxModule.COORDS));
 				l.add(module(RlxModule.ARMOR));
+				l.add(module(RlxModule.KEYS));
+				l.add(module(RlxModule.POTIONS));
+				l.add(module(RlxModule.INVENTORY));
 			}
 			case 4 -> {
 				l.add(module(RlxModule.FPS));
@@ -175,7 +180,7 @@ public class RlxMenuScreen extends Screen {
 					}
 				}, null, false, null));
 				l.add(new Card("HUD", Lang.t("Master switch"), () -> RlxConfig.masterHud, () -> RlxConfig.masterHud = !RlxConfig.masterHud, null, false, null));
-				l.add(info("RLX Client", "Version 0.4"));
+				l.add(info("RLX Client", "Version 0.7"));
 			}
 		}
 		return l;
@@ -224,6 +229,7 @@ public class RlxMenuScreen extends Screen {
 		int h = this.height;
 
 		graphics.fillGradient(0, 0, w, h, Theme.bgTop(), Theme.bgBottom());
+		Theme.xmasOverlay(graphics, 0, 0, w, h);
 		graphics.fill(0, 0, w, TOP, Theme.bar());
 		graphics.fill(0, TOP, w, TOP + 1, Theme.line());
 		graphics.fill(0, h - BOTTOM, w, h, Theme.bar());
@@ -317,6 +323,16 @@ public class RlxMenuScreen extends Screen {
 		centered(graphics, Lang.t("Settings"), stx + 35, 14, WHITE);
 		if (clickL && sth) {
 			this.minecraft.setScreen(ModuleSettingsScreen.forSettings(this));
+			return;
+		}
+
+		// Styles-Knopf
+		int sty = stx - 78;
+		boolean syh = inside(mouseX, mouseY, sty, 9, 70, 18);
+		graphics.fillGradient(sty, 9, sty + 70, 27, syh ? Theme.mix(Theme.accent(), 0xFFFFFF, 0.2f) | 0xFF000000 : Theme.accent(), Theme.second());
+		centered(graphics, Lang.t("Styles"), sty + 35, 14, WHITE);
+		if (clickL && syh) {
+			this.minecraft.setScreen(new StylesScreen(this));
 			return;
 		}
 

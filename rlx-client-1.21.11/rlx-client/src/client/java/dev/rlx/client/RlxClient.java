@@ -37,6 +37,7 @@ public class RlxClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		RlxConfig.load();
+		StyleManager.register();
 
 		KeyMapping.Category category = KeyMapping.Category.register(id("main"));
 		openMenuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
@@ -65,6 +66,7 @@ public class RlxClient implements ClientModInitializer {
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			RlxFeature.tick(client);
+			dev.rlx.client.hud.HitTint.tick(client);
 			while (openMenuKey.consumeClick()) {
 				client.setScreen(new HudEditorScreen(client.screen));
 			}
