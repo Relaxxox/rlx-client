@@ -79,6 +79,8 @@ public class StylesScreen extends Screen {
 		g.drawString(this.font, "RLX", 12, 9, Theme.accent(), false);
 		g.drawString(this.font, " STYLES", 12 + this.font.width("RLX"), 9, Theme.second(), false);
 		g.drawString(this.font, Lang.t("Click a style to use it"), 12, 21, Theme.muted(), false);
+		String credit = "Packs: A7MZ, nyki0r (Lila PvP Pack)";
+		g.drawString(this.font, credit, 12, h - 14, Theme.muted(), false);
 
 		// Fertig-Knopf oben rechts
 		int dx = w - 80;
@@ -108,8 +110,9 @@ public class StylesScreen extends Screen {
 		String c = StyleManager.CATS[cat];
 		String active = StyleManager.active(c);
 		int cols = Math.max(1, (w - 24 + GAP) / (CARD_W + GAP));
-		for (int i = 0; i < StyleManager.STYLES.length; i++) {
-			String st = StyleManager.STYLES[i];
+		String[] styleList = StyleManager.styles(c);
+		for (int i = 0; i < styleList.length; i++) {
+			String st = styleList[i];
 			int x = 12 + (i % cols) * (CARD_W + GAP);
 			int y = TOP + 14 + (i / cols) * (CARD_H + GAP);
 			boolean on = st.equals(active);
@@ -133,7 +136,7 @@ public class StylesScreen extends Screen {
 					}
 				}
 			}
-			centered(g, Lang.t(StyleManager.STYLE_NAMES[i]), x + CARD_W / 2, y + CARD_H - 26, WHITE);
+			centered(g, Lang.t(StyleManager.styleName(st)), x + CARD_W / 2, y + CARD_H - 26, WHITE);
 			if (on) {
 				centered(g, Lang.t("Active"), x + CARD_W / 2, y + CARD_H - 14, Theme.accent());
 			}

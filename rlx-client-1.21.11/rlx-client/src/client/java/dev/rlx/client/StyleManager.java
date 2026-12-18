@@ -12,10 +12,43 @@ import net.minecraft.server.packs.repository.PackRepository;
 
 /** RLX Styles: farbige Item-/Block-Texturen als eingebaute Resource-Packs, die per Klick aktiviert werden. */
 public final class StyleManager {
-	public static final String[] CATS = {"elytra", "crystal", "gap", "pearl", "anchor", "glowstone", "obsidian", "glint"};
-	public static final String[] CAT_NAMES = {"Elytra", "Crystal", "Gap", "Pearl", "Anchor", "Glowstone", "Obsidian", "Glint"};
-	public static final String[] STYLES = {"default", "red", "orange", "green", "cyan", "blue", "purple", "pink", "dark", "light"};
-	public static final String[] STYLE_NAMES = {"Default", "Red", "Orange", "Green", "Cyan", "Blue", "Purple", "Pink", "Dark", "Light"};
+	public static final String[] CATS = {"elytra", "crystal", "gap", "pearl", "anchor", "glowstone", "obsidian", "totem", "glint"};
+	public static final String[] CAT_NAMES = {"Elytra", "Crystal", "Gap", "Pearl", "Anchor", "Glowstone", "Obsidian", "Totem", "Glint"};
+	private static final String[] COLORS = {"red", "orange", "green", "cyan", "blue", "purple", "pink", "dark", "light"};
+
+	/** Alle Styles einer Kategorie ("default" zuerst). */
+	public static String[] styles(String cat) {
+		List<String> l = new ArrayList<>();
+		l.add("default");
+		switch (cat) {
+			case "crystal", "anchor", "glowstone" -> l.add("a7mz");
+			case "pearl", "glint" -> {
+				l.add("a7mz");
+				l.add("nyki0r");
+			}
+			case "totem" -> {
+				l.add("santa");
+				l.add("a7mz");
+				l.add("nyki0r");
+				l.addAll(List.of("red", "blue", "purple", "green"));
+				return l.toArray(new String[0]);
+			}
+			default -> {
+			}
+		}
+		l.addAll(List.of(COLORS));
+		return l.toArray(new String[0]);
+	}
+
+	/** Anzeigename eines Styles (englisch, wird in der Oberflaeche uebersetzt). */
+	public static String styleName(String id) {
+		return switch (id) {
+			case "a7mz" -> "A7MZ";
+			case "nyki0r" -> "nyki0r";
+			case "santa" -> "Santa Hat";
+			default -> Character.toUpperCase(id.charAt(0)) + id.substring(1);
+		};
+	}
 
 	private StyleManager() {
 	}
@@ -30,12 +63,13 @@ public final class StyleManager {
 			return;
 		}
 		for (int c = 0; c < CATS.length; c++) {
-			for (int s = 1; s < STYLES.length; s++) {
+			String[] list = styles(CATS[c]);
+			for (int s = 1; s < list.length; s++) {
 				try {
-					ResourceLoader.registerBuiltinPack(RlxClient.id(key(CATS[c], STYLES[s])), mod,
-							Component.literal("RLX " + CAT_NAMES[c] + " - " + STYLE_NAMES[s]), PackActivationType.NORMAL);
+					ResourceLoader.registerBuiltinPack(RlxClient.id(key(CATS[c], list[s])), mod,
+							Component.literal("RLX " + CAT_NAMES[c] + " - " + styleName(list[s])), PackActivationType.NORMAL);
 				} catch (Throwable t) {
-					RlxClient.LOGGER.warn("Style-Pack konnte nicht registriert werden: {}", key(CATS[c], STYLES[s]), t);
+					RlxClient.LOGGER.warn("Style-Pack konnte nicht registriert werden: {}", key(CATS[c], list[s]), t);
 				}
 			}
 		}
@@ -45,9 +79,10 @@ public final class StyleManager {
 	public static String active(String cat) {
 		PackRepository repo = Minecraft.getInstance().getResourcePackRepository();
 		for (String id : repo.getSelectedIds()) {
-			for (int s = 1; s < STYLES.length; s++) {
-				if (id.contains(key(cat, STYLES[s]))) {
-					return STYLES[s];
+			String[] list = styles(cat);
+			for (int s = 1; s < list.length; s++) {
+				if (id.contains(key(cat, list[s]))) {
+					return list[s];
 				}
 			}
 		}

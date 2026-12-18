@@ -49,6 +49,7 @@ public final class RlxConfig {
 	public static int menuOpacity = 10;
 	public static int menuTheme = 0;
 	public static boolean xmas = false;
+	public static boolean fullbrightOn = false;
 	public static int winX;
 	public static int winY;
 	public static int winW;
@@ -108,6 +109,7 @@ public final class RlxConfig {
 		int menuOpacity = 10;
 		int menuTheme = 0;
 		boolean xmas = false;
+		boolean fullbrightOn = false;
 		int winX;
 		int winY;
 		int winW;
@@ -159,6 +161,7 @@ public final class RlxConfig {
 			menuOpacity = Math.max(1, Math.min(10, d.menuOpacity));
 			menuTheme = Math.max(0, Math.min(Theme.THEMES.length - 1, d.menuTheme));
 			xmas = d.xmas;
+			fullbrightOn = d.fullbrightOn;
 			winX = d.winX;
 			winY = d.winY;
 			winW = d.winW;
@@ -172,6 +175,7 @@ public final class RlxConfig {
 					f.enabled = e == null || e;
 				}
 			}
+			RlxFeature.FULLBRIGHT.on = fullbrightOn && RlxFeature.FULLBRIGHT.enabled;
 			if (d.modules != null) {
 				for (RlxModule m : RlxModule.values()) {
 					Entry e = d.modules.get(m.key);
@@ -220,6 +224,7 @@ public final class RlxConfig {
 		d.menuOpacity = menuOpacity;
 		d.menuTheme = menuTheme;
 		d.xmas = xmas;
+		d.fullbrightOn = fullbrightOn;
 		d.winX = winX;
 		d.winY = winY;
 		d.winW = winW;

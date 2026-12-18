@@ -125,9 +125,7 @@ public class RlxMenuScreen extends Screen {
 				l.add(feature(RlxFeature.FULLBRIGHT));
 				l.add(feature(RlxFeature.ZOOM));
 				l.add(crosshair());
-				l.add(soon(Lang.t("Motion Blur")));
 				l.add(brightness());
-				l.add(saturation());
 				l.add(feature(RlxFeature.FREELOOK));
 			}
 			case 1 -> {
@@ -144,9 +142,7 @@ public class RlxMenuScreen extends Screen {
 			case 2 -> {
 				l.add(feature(RlxFeature.FULLBRIGHT));
 				l.add(brightness());
-				l.add(saturation());
 				l.add(crosshair());
-				l.add(soon(Lang.t("Motion Blur")));
 				l.add(info(Lang.t("Hitboxes"), "Vanilla: F3 + B"));
 			}
 			case 3 -> {
@@ -163,7 +159,6 @@ public class RlxMenuScreen extends Screen {
 				l.add(module(RlxModule.FPS));
 				l.add(feature(RlxFeature.FULLBRIGHT));
 				l.add(feature(RlxFeature.ZOOM));
-				l.add(soon(Lang.t("Motion Blur")));
 			}
 			case 5 -> {
 				l.add(new Card(Lang.t("RLX Menu"), Lang.t("Opens this menu"), null, null, RlxClient.menuKey(), false,
@@ -180,7 +175,7 @@ public class RlxMenuScreen extends Screen {
 					}
 				}, null, false, null));
 				l.add(new Card("HUD", Lang.t("Master switch"), () -> RlxConfig.masterHud, () -> RlxConfig.masterHud = !RlxConfig.masterHud, null, false, null));
-				l.add(info("RLX Client", "Version 0.7"));
+				l.add(info("RLX Client", "Version 0.8"));
 			}
 		}
 		return l;
