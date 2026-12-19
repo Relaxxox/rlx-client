@@ -41,12 +41,21 @@ public final class RlxConfig {
 	public static int saturationLevel = 5;
 	public static boolean contrastOn = false;
 	public static int contrastLevel = 5;
+	public static boolean invHotbar = false;
 	public static boolean german = false;
 	public static boolean brightnessOn = false;
 	public static int brightnessLevel = 5;
 	public static boolean borderless = false;
 	public static int menuOpacity = 10;
 	public static int menuTheme = 0;
+	public static boolean xmas = false;
+	public static int menuDesign = 1;
+	public static boolean fullbrightOn = false;
+	public static boolean dropOn = false;
+	public static boolean scaleOn = false;
+	public static final java.util.Set<String> dropHotbar = new java.util.HashSet<>();
+	public static final java.util.Set<String> dropInv = new java.util.HashSet<>();
+	public static final java.util.Map<String, Integer> itemScale = new java.util.HashMap<>();
 	public static int winX;
 	public static int winY;
 	public static int winW;
@@ -98,12 +107,21 @@ public final class RlxConfig {
 		int saturationLevel = 5;
 		boolean contrastOn = false;
 		int contrastLevel = 5;
+		boolean invHotbar = false;
 		boolean german = false;
 		boolean brightnessOn = false;
 		int brightnessLevel = 5;
 		boolean borderless = false;
 		int menuOpacity = 10;
 		int menuTheme = 0;
+		boolean xmas = false;
+		int menuDesign = 1;
+		boolean fullbrightOn = false;
+		boolean dropOn = false;
+		boolean scaleOn = false;
+		java.util.List<String> dropHotbar = new java.util.ArrayList<>();
+		java.util.List<String> dropInv = new java.util.ArrayList<>();
+		java.util.Map<String, Integer> itemScale = new java.util.HashMap<>();
 		int winX;
 		int winY;
 		int winW;
@@ -139,6 +157,7 @@ public final class RlxConfig {
 			crosshairPixelMode = d.crosshairPixelMode;
 			borderless = d.borderless;
 			german = d.german;
+			invHotbar = d.invHotbar;
 			saturationLevel = Math.max(1, Math.min(10, d.saturationLevel));
 			contrastOn = d.contrastOn;
 			contrastLevel = Math.max(1, Math.min(10, d.contrastLevel));
@@ -153,6 +172,23 @@ public final class RlxConfig {
 			keysColor = d.keysColor;
 			menuOpacity = Math.max(1, Math.min(10, d.menuOpacity));
 			menuTheme = Math.max(0, Math.min(Theme.THEMES.length - 1, d.menuTheme));
+			xmas = d.xmas;
+			menuDesign = Math.max(0, Math.min(3, d.menuDesign));
+			fullbrightOn = d.fullbrightOn;
+			dropOn = d.dropOn;
+			scaleOn = d.scaleOn;
+			dropHotbar.clear();
+			dropInv.clear();
+			itemScale.clear();
+			if (d.dropHotbar != null) {
+				dropHotbar.addAll(d.dropHotbar);
+			}
+			if (d.dropInv != null) {
+				dropInv.addAll(d.dropInv);
+			}
+			if (d.itemScale != null) {
+				itemScale.putAll(d.itemScale);
+			}
 			winX = d.winX;
 			winY = d.winY;
 			winW = d.winW;
@@ -166,6 +202,7 @@ public final class RlxConfig {
 					f.enabled = e == null || e;
 				}
 			}
+			RlxFeature.FULLBRIGHT.on = fullbrightOn && RlxFeature.FULLBRIGHT.enabled;
 			if (d.modules != null) {
 				for (RlxModule m : RlxModule.values()) {
 					Entry e = d.modules.get(m.key);
@@ -198,6 +235,7 @@ public final class RlxConfig {
 		d.crosshairPixelMode = crosshairPixelMode;
 		d.borderless = borderless;
 		d.german = german;
+		d.invHotbar = invHotbar;
 		d.saturationLevel = saturationLevel;
 		d.contrastOn = contrastOn;
 		d.contrastLevel = contrastLevel;
@@ -212,6 +250,14 @@ public final class RlxConfig {
 		d.keysColor = keysColor;
 		d.menuOpacity = menuOpacity;
 		d.menuTheme = menuTheme;
+		d.xmas = xmas;
+		d.menuDesign = menuDesign;
+		d.fullbrightOn = fullbrightOn;
+		d.dropOn = dropOn;
+		d.scaleOn = scaleOn;
+		d.dropHotbar = new java.util.ArrayList<>(dropHotbar);
+		d.dropInv = new java.util.ArrayList<>(dropInv);
+		d.itemScale = new java.util.HashMap<>(itemScale);
 		d.winX = winX;
 		d.winY = winY;
 		d.winW = winW;

@@ -16,6 +16,8 @@ public final class Freelook {
 	private static float freeYaw;
 	private static float freePitch;
 	private static CameraType savedCamera = CameraType.FIRST_PERSON;
+	/** true, sobald der Kamera-Haken (Mixin) wirklich gelaufen ist. */
+	private static boolean hooked;
 
 	private Freelook() {
 	}
@@ -51,15 +53,48 @@ public final class Freelook {
 		if (!active) {
 			return;
 		}
-		// Die Maus hat seit dem letzten Tick die Kamera gedreht
+		if (hooked) {
+			// Der Spieler bleibt immer gesperrt; die Maus-Bewegung seit dem letzten Bild gehoert zur freien Kamera
+			absorb(p);
+			return;
+		}
+		// Ohne Kamera-Haken: Die Maus hat seit dem letzten Tick die Kamera gedreht
 		freeYaw = p.getYRot();
 		freePitch = p.getXRot();
 		setRot(p, lockYaw, lockPitch);
 	}
 
+	private static void absorb(Player p) {
+		freeYaw += p.getYRot() - lockYaw;
+		freePitch = Math.max(-90f, Math.min(90f, freePitch + (p.getXRot() - lockPitch)));
+		setRot(p, lockYaw, lockPitch);
+	}
+
+	/** Anfang von Camera.setup: die Kamera bekommt die freie Blickrichtung. */
+	public static void cameraBegin() {
+		Minecraft mc = Minecraft.getInstance();
+		Player p = mc.player;
+		if (!active || p == null) {
+			return;
+		}
+		hooked = true;
+		absorb(p);
+		setRot(p, freeYaw, freePitch);
+	}
+
+	/** Ende von Camera.setup: der Spieler (und sein Modell) bekommt die gesperrte Richtung zurueck. */
+	public static void cameraEnd() {
+		Minecraft mc = Minecraft.getInstance();
+		Player p = mc.player;
+		if (!active || p == null || !hooked) {
+			return;
+		}
+		setRot(p, lockYaw, lockPitch);
+	}
+
 	/** Am Ende jedes Ticks: Kamera-Blickrichtung wiederherstellen. */
 	public static void end(Minecraft client) {
-		if (active && client.player != null) {
+		if (active && !hooked && client.player != null) {
 			setRot(client.player, freeYaw, freePitch);
 		}
 	}

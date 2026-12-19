@@ -9,20 +9,20 @@ public final class Lang {
 
 	static {
 		String[][] pairs = {
-				{"Enabled", "Aktiviert"}, {"Size", "Größe"}, {"Durability", "Haltbarkeit"},
+				{"Enabled", "Aktiviert"}, {"Styles", "Styles"}, {"Cobweb", "Spinnennetz"}, {"Scroll for more styles", "Scrollen für mehr Styles"}, {"Drop Protection", "Drop-Schutz"}, {"Item Scale", "Item-Größe"}, {"Right click: items", "Rechtsklick: Items"}, {"Hotbar (Q key)", "Hotbar (Q-Taste)"}, {"Inventory", "Inventar"}, {"Size (1-10)", "Größe (1-10)"}, {"Click an item to set it up", "Klicke ein Item zum Einstellen"}, {"Search items ...", "Items suchen ..."}, {"No items found", "Keine Items gefunden"}, {"Hotbar blocks Q in the game. Inventory blocks dropping in menus.", "Hotbar sperrt Q im Spiel. Inventar sperrt das Droppen in Menüs."}, {"How big the item looks when it lies on the ground.", "Wie groß das Item auf dem Boden aussieht."}, {"Design", "Design"}, {"Clean", "Schlicht"}, {"Sakura", "Kirschblüte"}, {"Snow", "Schnee"}, {"Stars", "Sterne"}, {"Arrange HUD", "HUD anordnen"}, {"Mod enabled", "Mod aktiv"}, {"Santa Hat", "Weihnachtsmütze"}, {"Totem", "Totem"}, {"Armor", "Rüstung"}, {"Red", "Rot"}, {"Orange", "Orange"}, {"Green", "Grün"}, {"Cyan", "Cyan"}, {"Blue", "Blau"}, {"Purple", "Lila"}, {"Pink", "Pink"}, {"Dark", "Dunkel"}, {"Light", "Hell"}, {"Default", "Standard"}, {"Active", "Aktiv"}, {"Crystal", "Kristall"}, {"Pearl", "Perle"}, {"Anchor", "Anker"}, {"Glint", "Glanz"}, {"Click a style to use it", "Klicke einen Style zum Aktivieren"}, {"Size", "Größe"}, {"Durability", "Haltbarkeit"},
 				{"Reset position & size", "Position & Größe zurücksetzen"}, {"Keybind", "Taste"},
 				{"Hold key to look", "Zum Umsehen halten"}, {"Smooth zoom", "Weicher Zoom"},
 				{"Smoothness", "Weichheit"}, {"Zoom FOV", "Zoom-FOV"}, {"Hold key to zoom", "Zum Zoomen halten"},
 				{"Pixel crosshair", "Pixel-Fadenkreuz"}, {"Open crosshair editor", "Fadenkreuz-Editor öffnen"},
 				{"Color", "Farbe"}, {"Gap", "Abstand"}, {"Outline", "Rand"}, {"Settings", "Einstellungen"},
 				{"Borderless fullscreen", "Rahmenloser Vollbildmodus"}, {"Menu opacity", "Menü-Transparenz"},
-				{"Menu color", "Menüfarbe"}, {"Language", "Sprache"}, {"Mouse buttons", "Maustasten"},
+				{"Menu color", "Menüfarbe"}, {"Christmas", "Weihnachten"}, {"Language", "Sprache"}, {"Mouse buttons", "Maustasten"},
 				{"Space bar", "Leertaste"}, {"Pressed color", "Farbe bei Tastendruck"},
 				{"Duration (ms)", "Dauer (ms)"}, {"Done", "Fertig"}, {"Level", "Stufe"},
 				{"Press a key ...", "Taste drücken ..."}, {"Press a key  (ESC = remove)", "Taste drücken  (ESC = entfernen)"},
 				{"none", "keine"}, {"HUD element", "HUD-Element"}, {"Armor Durability", "Rüstungs-Haltbarkeit"},
 				{"Points left", "Punkte übrig"}, {"Crosshair", "Fadenkreuz"}, {"Purple overlay", "Eigenes Overlay"},
-				{"Coming soon", "Bald"}, {"Soon", "Bald"}, {"Hit Color", "Treffer-Farbe"},
+				{"Coming soon", "Bald"}, {"Soon", "Bald"}, {"Hit Color", "Treffer-Farbe"}, {"Tint on hit", "Färbt Getroffene"},
 				{"Flash on hit", "Blitz bei Treffer"}, {"Combo Counter", "Combo-Zähler"},
 				{"Keystrokes", "Tasten-Anzeige"}, {"Coordinates", "Koordinaten"}, {"Armor HUD", "Rüstungs-HUD"},
 				{"Toggle key", "Umschalt-Taste"}, {"Hold key", "Halte-Taste"}, {"Motion Blur", "Bewegungsunschärfe"},
@@ -37,7 +37,7 @@ public final class Lang {
 				{"Reset", "Zurücksetzen"}, {"No element", "Kein Element"}, {"Crosshair Editor", "Fadenkreuz-Editor"},
 				{"Preview", "Vorschau"}, {"Clear", "Leeren"}, {"Dot", "Punkt"}, {"Circle", "Kreis"},
 				{"Pixel crosshair: ON", "Pixel-Fadenkreuz: AN"}, {"Pixel crosshair: OFF", "Pixel-Fadenkreuz: AUS"},
-				{"Pressed", "Gedrückt"}, {"Contrast level", "Kontraststufe"},
+				{"Pressed", "Gedrückt"}, {"Potion Timer", "Trank-Timer"}, {"Inventory HUD", "Inventar-HUD"}, {"Show hotbar", "Hotbar anzeigen"}, {"Contrast level", "Kontraststufe"},
 				{"Effect not active yet (needs a shader)", "Effekt noch nicht aktiv (braucht einen Shader)"}
 		};
 		for (String[] p : pairs) {

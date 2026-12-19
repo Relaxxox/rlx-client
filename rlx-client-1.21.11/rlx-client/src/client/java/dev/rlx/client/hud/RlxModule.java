@@ -4,6 +4,7 @@ import dev.rlx.client.RlxClient;
 import dev.rlx.client.RlxConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 
@@ -15,7 +16,9 @@ public enum RlxModule {
 	COORDS("coords", "Coordinates", 6, 72, false),
 	ARMOR("armor", "Armor HUD", 6, 96, true),
 	KEYS("keys", "Keystrokes", 6, 150, false),
-	COMBO("combo", "Combo Counter", 6, 230, false);
+	COMBO("combo", "Combo Counter", 6, 230, false),
+	POTIONS("potions", "Potion Timer", 6, 260, false),
+	INVENTORY("inventory", "Inventory HUD", 6, 300, false);
 
 	private static final int PANEL_COLOR = 0x8C101018;
 	private static final int TEXT_COLOR = 0xFFFFFFFF;
@@ -55,6 +58,16 @@ public enum RlxModule {
 
 	/** Breite ohne Skalierung. */
 	public int width(Minecraft client) {
+		if (this == INVENTORY) {
+			return 9 * 18 + 6;
+		}
+		if (this == POTIONS) {
+			int max = 60;
+			for (String line : potionLines(client)) {
+				max = Math.max(max, client.font.width(line));
+			}
+			return max + 14;
+		}
 		if (this == KEYS) {
 			return 70;
 		}
@@ -67,6 +80,12 @@ public enum RlxModule {
 
 	/** Hoehe ohne Skalierung. */
 	public int height(Minecraft client) {
+		if (this == INVENTORY) {
+			return (RlxConfig.invHotbar ? 4 : 3) * 18 + 6 + (RlxConfig.invHotbar ? 2 : 0);
+		}
+		if (this == POTIONS) {
+			return Math.max(1, potionLines(client).size()) * (client.font.lineHeight + 3) + 6;
+		}
 		if (this == KEYS) {
 			int h = 46;
 			int y = 48;
@@ -102,7 +121,7 @@ public enum RlxModule {
 					? "XYZ  0 64 0"
 					: "XYZ  " + client.player.getBlockX() + " " + client.player.getBlockY() + " " + client.player.getBlockZ();
 			case COMBO -> "Combo  " + Combo.count();
-			case ARMOR, KEYS -> "";
+			case ARMOR, KEYS, POTIONS, INVENTORY -> "";
 		};
 	}
 
@@ -115,6 +134,10 @@ public enum RlxModule {
 			drawArmor(graphics, client);
 		} else if (this == KEYS) {
 			drawKeys(graphics, client);
+		} else if (this == INVENTORY) {
+			drawInventory(graphics, client);
+		} else if (this == POTIONS) {
+			drawPotions(graphics, client);
 		} else {
 			int w = width(client);
 			int h = height(client);
@@ -123,6 +146,72 @@ public enum RlxModule {
 			graphics.drawString(client.font, text(client), 8, 5, TEXT_COLOR, false);
 		}
 		graphics.pose().popMatrix();
+	}
+
+	private static final String[] ROMAN = {"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
+
+	/** Aktive Traenke als Textzeilen ("Strength II  1:30"); im HUD-Editor Beispielwerte. */
+	private static java.util.List<String> potionLines(Minecraft client) {
+		java.util.List<String> lines = new java.util.ArrayList<>();
+		if (client.player != null) {
+			for (MobEffectInstance e : client.player.getActiveEffects()) {
+				int amp = e.getAmplifier() + 1;
+				int secs = Math.max(0, e.getDuration() / 20);
+				String time = e.getDuration() < 0 ? "--:--" : (secs / 60) + ":" + String.format("%02d", secs % 60);
+				String name = e.getEffect().value().getDisplayName().getString();
+				lines.add(name + (amp > 1 ? " " + (amp < ROMAN.length ? ROMAN[amp] : String.valueOf(amp)) : "") + "  " + time);
+			}
+		}
+		if (lines.isEmpty() && client.screen instanceof dev.rlx.client.screen.HudEditorScreen) {
+			lines.add("Strength II  1:30");
+			lines.add("Speed  0:45");
+		}
+		return lines;
+	}
+
+	private void drawPotions(GuiGraphics g, Minecraft c) {
+		java.util.List<String> lines = potionLines(c);
+		if (lines.isEmpty()) {
+			return;
+		}
+		int w = width(c);
+		int h = height(c);
+		g.fill(0, 0, w, h, PANEL_COLOR);
+		g.fill(0, 0, 2, h, RlxClient.ACCENT);
+		int y = 5;
+		for (String line : lines) {
+			g.drawString(c.font, line, 8, y, TEXT_COLOR, false);
+			y += c.font.lineHeight + 3;
+		}
+	}
+
+	private void drawInventory(GuiGraphics g, Minecraft c) {
+		int w = width(c);
+		int h = height(c);
+		g.fill(0, 0, w, h, PANEL_COLOR);
+		g.fill(0, 0, 2, h, RlxClient.ACCENT);
+		for (int r = 0; r < 3; r++) {
+			for (int col = 0; col < 9; col++) {
+				slot(g, c, 9 + r * 9 + col, 4 + col * 18, 3 + r * 18);
+			}
+		}
+		if (RlxConfig.invHotbar) {
+			for (int col = 0; col < 9; col++) {
+				slot(g, c, col, 4 + col * 18, 3 + 3 * 18 + 2);
+			}
+		}
+	}
+
+	private void slot(GuiGraphics g, Minecraft c, int index, int x, int y) {
+		g.fill(x, y, x + 16, y + 16, 0x30FFFFFF);
+		if (c.player == null) {
+			return;
+		}
+		ItemStack stack = c.player.getInventory().getItem(index);
+		if (!stack.isEmpty()) {
+			g.renderItem(stack, x, y);
+			g.renderItemDecorations(c.font, stack, x, y);
+		}
 	}
 
 	private void drawKeys(GuiGraphics g, Minecraft c) {

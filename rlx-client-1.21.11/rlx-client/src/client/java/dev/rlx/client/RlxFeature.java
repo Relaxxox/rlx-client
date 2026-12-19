@@ -84,6 +84,10 @@ public enum RlxFeature {
 				}
 			}
 		}
+		if (FULLBRIGHT.on != RlxConfig.fullbrightOn) {
+			RlxConfig.fullbrightOn = FULLBRIGHT.on;
+			RlxConfig.save();
+		}
 		applyFullbright(client);
 		zoomFrame(client);
 		dev.rlx.client.hud.Combo.tick(client);
