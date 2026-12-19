@@ -85,20 +85,31 @@ public final class Theme {
 		if (RlxConfig.xmas) {
 			return;
 		}
+		if (RlxConfig.menuDesign == 1) {
+			// Daemmerung: oben violett-rosa, unten dunkel (zwei Baender)
+			int a1 = Math.round(0xA0 * k);
+			int a2 = Math.round(0x90 * k);
+			int a3 = Math.round(0xB8 * k);
+			int split = y + Math.round(h * 0.42f);
+			g.fillGradient(x, y, x + w, split, (a1 << 24) | 0xA8509E, (a2 << 24) | 0x5A2A6E);
+			g.fillGradient(x, split, x + w, y + h, (a2 << 24) | 0x5A2A6E, (a3 << 24) | 0x140A22);
+			return;
+		}
 		int top;
 		int bottom;
 		switch (RlxConfig.menuDesign) {
 			case 1 -> {
-				top = 0xFFFF86B8;
-				bottom = 0xFF7A3AA8;
+				top = 0xFFB0508F;
+				bottom = 0xFF4A2478;
 			}
 			case 2 -> {
 				top = 0xFF7FB8FF;
 				bottom = 0xFF1E3A78;
 			}
 			case 3 -> {
-				top = 0xFF141450;
-				bottom = 0xFF02020E;
+				top = 0xFF1A1A66;
+				bottom = 0xFF000012;
+				k = Math.min(1f, k * 1.25f);
 			}
 			default -> {
 				return;
@@ -106,6 +117,74 @@ public final class Theme {
 		}
 		int a = Math.round(0x66 * k);
 		g.fillGradient(x, y, x + w, y + h, (a << 24) | (top & 0xFFFFFF), (a << 24) | (bottom & 0xFFFFFF));
+	}
+
+	private static int hash(int i, int salt) {
+		long v = (i + 1L) * 2654435761L + salt * 40503L;
+		v ^= v >>> 15;
+		v *= 2246822519L;
+		v ^= v >>> 13;
+		return (int) (v & 0x7FFFFFFF);
+	}
+
+	private static final int[][][] PETALS = {
+			{{1, 0, 2, 1}, {0, 1, 4, 1}, {1, 2, 2, 1}},
+			{{0, 1, 1, 2}, {1, 0, 1, 4}, {2, 1, 1, 2}},
+			{{0, 2, 2, 1}, {1, 1, 2, 1}, {2, 0, 2, 1}},
+			{{2, 2, 2, 1}, {1, 1, 2, 1}, {0, 0, 2, 1}}
+	};
+
+	private static void petal(net.minecraft.client.gui.GuiGraphics g, int px, int py, int phase, int u, int c) {
+		int[][] shape = PETALS[phase & 3];
+		for (int[] r : shape) {
+			g.fill(px + u + r[0] * u, py + u + r[1] * u, px + u + (r[0] + r[2]) * u, py + u + (r[1] + r[3]) * u, 0x66401030);
+		}
+		for (int[] r : shape) {
+			g.fill(px + r[0] * u, py + r[1] * u, px + (r[0] + r[2]) * u, py + (r[1] + r[3]) * u, c);
+		}
+	}
+
+	private static void blossom(net.minecraft.client.gui.GuiGraphics g, int cx, int cy, int u) {
+		for (int dy = -7; dy <= 7; dy++) {
+			for (int dx = -7; dx <= 7; dx++) {
+				int color = 0;
+				boolean rim = false;
+				for (int k = 0; k < 5; k++) {
+					double ang = -Math.PI / 2 + k * 2 * Math.PI / 5;
+					double pxc = Math.cos(ang) * 3.6;
+					double pyc = Math.sin(ang) * 3.6;
+					double d = Math.hypot(dx - pxc, dy - pyc);
+					if (d <= 2.9) {
+						color = 0xFFFFC2DA;
+						if (d > 2.0) {
+							rim = true;
+						}
+					}
+				}
+				if (color == 0) {
+					continue;
+				}
+				if (Math.hypot(dx, dy) <= 1.6) {
+					color = 0xFFFFE27A;
+				} else if (rim) {
+					color = 0xFFFF8FBA;
+				}
+				g.fill(cx + dx * u, cy + dy * u, cx + dx * u + u, cy + dy * u + u, color);
+			}
+		}
+	}
+
+	/** Kirschbluten in den Ecken des Menues (nur im Sakura-Design). */
+	public static void designDecor(net.minecraft.client.gui.GuiGraphics g, int w, int h) {
+		if (RlxConfig.xmas || RlxConfig.menuDesign != 1) {
+			return;
+		}
+		blossom(g, 4, 2, 2);
+		blossom(g, 30, 4, 1);
+		blossom(g, w - 4, 2, 2);
+		blossom(g, w - 28, 3, 1);
+		blossom(g, 6, h - 4, 1);
+		blossom(g, w - 8, h - 2, 1);
 	}
 
 	/** Hintergrund-Design des Menues: fallende Blueten, Schnee oder Sterne. */
@@ -116,34 +195,63 @@ public final class Theme {
 		}
 		long t = System.currentTimeMillis();
 		if (mode == 3) {
-			for (int i = 0; i < 110; i++) {
-				int sx = x + (i * 53 + 17) % w;
-				int sy = y + (i * 97 + 31) % h;
-				int a = 70 + (int) (150 * (0.5 + 0.5 * Math.sin(t / 450.0 + i * 1.7)));
-				int c = (a << 24) | (i % 3 == 0 ? 0xFFFFFF : i % 3 == 1 ? 0xB8C8FF : 0xD8B8FF);
-				int sz = i % 4 == 0 ? 3 : 2;
-				g.fill(sx, sy, sx + sz, sy + sz, c);
+			for (int i = 0; i < 90; i++) {
+				int sx = x + hash(i, 1) % w;
+				int sy = y + hash(i, 2) % h;
+				double tw = 0.5 + 0.5 * Math.sin(t / (500.0 + hash(i, 3) % 600) + i * 1.9);
+				int al = 60 + (int) (170 * tw);
+				int rgb = switch (hash(i, 4) % 3) {
+					case 0 -> 0xFFFFFF;
+					case 1 -> 0xBFD0FF;
+					default -> 0xE0C8FF;
+				};
+				int kind = hash(i, 5) % 10;
+				if (kind == 0) {
+					// grosser Stern: Kreuz mit hellem Kern
+					g.fill(sx - 2, sy, sx + 3, sy + 1, (al / 2 << 24) | rgb);
+					g.fill(sx, sy - 2, sx + 1, sy + 3, (al / 2 << 24) | rgb);
+					g.fill(sx, sy, sx + 1, sy + 1, (Math.min(255, al + 40) << 24) | 0xFFFFFF);
+				} else if (kind <= 3) {
+					g.fill(sx - 1, sy, sx + 2, sy + 1, (al / 3 << 24) | rgb);
+					g.fill(sx, sy - 1, sx + 1, sy + 2, (al / 3 << 24) | rgb);
+					g.fill(sx, sy, sx + 1, sy + 1, (al << 24) | rgb);
+				} else {
+					g.fill(sx, sy, sx + 1, sy + 1, (al << 24) | rgb);
+				}
+			}
+			// Sternschnuppe alle paar Sekunden
+			long cyc = t % 7000;
+			if (cyc < 900) {
+				float p = cyc / 900f;
+				int bx = x + (int) (w * (0.15f + 0.6f * ((t / 7000) % 3) / 3f)) + (int) (p * w * 0.25f);
+				int by = y + (int) (h * 0.08f) + (int) (p * h * 0.22f);
+				for (int k = 0; k < 14; k++) {
+					int al = (int) (220 * (1f - k / 14f) * (1f - p * 0.6f));
+					g.fill(bx - k * 2, by - k, bx - k * 2 + 2, by - k + 1, (al << 24) | 0xE6EEFF);
+				}
 			}
 			return;
 		}
-		int[] petal = {0xF0FFB3D1, 0xF0FF8FB8, 0xF0FFD6E6};
-		for (int i = 0; i < (mode == 1 ? 90 : 110); i++) {
+		if (mode == 1) {
+			int[] cols = {0xFFFFF2F7, 0xFFFFC9DE, 0xFFFFE3EE, 0xFFFF9EC4};
+			for (int i = 0; i < 55; i++) {
+				float sp = 0.016f + (hash(i, 7) % 6) * 0.005f;
+				float fy = ((t * sp + hash(i, 8) % (h + 30)) % (h + 20)) - 10;
+				float fx = (hash(i, 9) % w) + (float) Math.sin(t / 1200.0 + i) * 16 + t * 0.004f * (1 + i % 3);
+				int px = x + (int) (((fx % w) + w) % w);
+				int py = y + (int) fy;
+				petal(g, px, py, (int) (i + t / 420), i % 3 == 0 ? 1 : 2, cols[i % cols.length]);
+			}
+			return;
+		}
+		for (int i = 0; i < 80; i++) {
 			float sp = 0.018f + (i % 5) * 0.007f;
 			float fy = ((t * sp + i * 131) % (h + 20)) - 10;
-			float drift = mode == 1 ? (float) (t * 0.006f * (1 + i % 3)) : 0f;
-			float fx = (i * 77 % Math.max(1, w)) + (float) Math.sin(t / 1300.0 + i) * (mode == 1 ? 18 : 6) + drift;
+			float fx = (i * 77 % Math.max(1, w)) + (float) Math.sin(t / 1300.0 + i) * 6;
 			int px = x + (int) (((fx % w) + w) % w);
 			int py = y + (int) fy;
-			if (mode == 1) {
-				boolean wide = (i + t / 600) % 2 == 0;
-				int pw2 = wide ? 5 : 3;
-				int ph2 = wide ? 3 : 5;
-				g.fill(px, py, px + pw2, py + ph2, petal[i % 3]);
-				g.fill(px + 1, py + 1, px + 2, py + 2, 0xE0FFFFFF);
-			} else {
-				int s = 2 + (i % 3 == 0 ? 1 : 0);
-				g.fill(px, py, px + s, py + s, 0xE6FFFFFF);
-			}
+			int s = 2 + (i % 3 == 0 ? 1 : 0);
+			g.fill(px, py, px + s, py + s, 0xE6FFFFFF);
 		}
 	}
 

@@ -8,6 +8,7 @@
 	"license": "MIT",
 	"environment": "client",
 	"accessWidener": "rlxclient.accesswidener",
+	"mixins": ["rlxclient.mixins.json"],
 	"entrypoints": {
 		"client": ["dev.rlx.client.RlxClient"]
 	},

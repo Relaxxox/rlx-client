@@ -603,6 +603,8 @@ public class RlxMenuScreen extends Screen {
 			RlxConfig.save();
 		}
 
+		Theme.designDecor(graphics, pw, ph);
+
 		graphics.pose().popMatrix();
 
 		if (pending != null) {
