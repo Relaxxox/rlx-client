@@ -16,7 +16,7 @@ import net.minecraft.network.chat.Component;
 /** RLX Styles: Kategorie waehlen, dann einen Style anklicken. */
 public class StylesScreen extends Screen {
 	private static final int WHITE = 0xFFFFFFFF;
-	private static final int TOP = 56;
+	private static final int SIDE_W = 150;
 	private static final int CARD_W = 76;
 	private static final int CARD_H = 74;
 	private static final int GAP = 10;
@@ -60,6 +60,18 @@ public class StylesScreen extends Screen {
 		g.drawString(this.font, text, cx - this.font.width(text) / 2, y, color, false);
 	}
 
+	private static void drawIcon(GuiGraphics g, String cat, String style, int x, int y, int scale) {
+		int[] px = preview(cat, style);
+		for (int py = 0; py < 16; py++) {
+			for (int pxx = 0; pxx < 16; pxx++) {
+				int argb = px[py * 16 + pxx];
+				if ((argb >>> 24) > 20) {
+					g.fill(x + pxx * scale, y + py * scale, x + (pxx + 1) * scale, y + (py + 1) * scale, 0xFF000000 | argb);
+				}
+			}
+		}
+	}
+
 	@Override
 	public void render(GuiGraphics g, int mx, int my, float delta) {
 		super.render(g, mx, my, delta);
@@ -71,61 +83,74 @@ public class StylesScreen extends Screen {
 
 		g.fillGradient(0, 0, w, h, Theme.bgTop(), Theme.bgBottom());
 		Theme.xmasOverlay(g, 0, 0, w, h);
-		g.fill(0, 0, w, TOP, Theme.bar());
-		g.fill(0, TOP, w, TOP + 1, Theme.line());
+
+		// Seitenleiste
+		g.fill(0, 0, SIDE_W, h, Theme.bar());
+		g.fill(SIDE_W, 0, SIDE_W + 1, h, Theme.line());
 		int segs = 24;
 		for (int i = 0; i < segs; i++) {
 			g.fill(w * i / segs, 0, w * (i + 1) / segs, 2, Theme.mix(Theme.accent(), Theme.second(), i / (float) (segs - 1)) | 0xFF000000);
 		}
-		g.drawString(this.font, "RLX", 12, 9, Theme.accent(), false);
-		g.drawString(this.font, " STYLES", 12 + this.font.width("RLX"), 9, Theme.second(), false);
-		g.drawString(this.font, Lang.t("Click a style to use it"), 12, 21, Theme.muted(), false);
 
-		// Fertig-Knopf oben rechts
-		int dx = w - 80;
-		boolean dh = inside(mx, my, dx, 9, 70, 18);
-		g.fillGradient(dx, 9, dx + 70, 27, Theme.accent(), Theme.second());
-		centered(g, Lang.t("Done"), dx + 35, 14, WHITE);
-		if (click && dh) {
+		boolean bh = inside(mx, my, 10, 10, SIDE_W - 20, 20);
+		g.fill(10, 10, SIDE_W - 10, 30, bh ? Theme.cardHover() : Theme.card());
+		centered(g, Lang.t("Back"), SIDE_W / 2, 16, WHITE);
+		if (click && bh) {
 			this.onClose();
 			return;
 		}
 
-		// Kategorie-Reiter
-		int tx = 12;
-		for (int i = 0; i < StyleManager.CATS.length; i++) {
-			String name = Lang.t(StyleManager.CAT_NAMES[i]);
-			int tw = this.font.width(name) + 16;
-			boolean hover = inside(mx, my, tx, 34, tw, 16);
-			g.drawString(this.font, name, tx + 8, 36, i == cat ? WHITE : hover ? Theme.accent() : Theme.muted(), false);
-			if (i == cat) {
-				g.fill(tx + 4, 47, tx + tw - 4, 49, Theme.accent());
+		int n = StyleManager.CATS.length;
+		int listTop = 40;
+		int rowH = Math.max(14, Math.min(30, (h - listTop - 8) / n));
+		int iconScale = rowH >= 24 ? 1 : 0;
+		for (int i = 0; i < n; i++) {
+			int y = listTop + i * rowH;
+			boolean on = i == cat;
+			boolean hover = inside(mx, my, 6, y, SIDE_W - 12, rowH - 2);
+			if (on) {
+				g.fill(6, y, SIDE_W - 6, y + rowH - 2, Theme.mix(Theme.card(), Theme.accent(), 0.25f) | 0xFF000000);
+				g.fill(6, y, 9, y + rowH - 2, Theme.accent());
+			} else if (hover) {
+				g.fill(6, y, SIDE_W - 6, y + rowH - 2, Theme.cardHover());
 			}
-			if (click && hover) {
+			int textX = 16;
+			if (iconScale > 0) {
+				drawIcon(g, StyleManager.CATS[i], "default", 14, y + (rowH - 2 - 16) / 2, 1);
+				textX = 36;
+			}
+			g.drawString(this.font, Lang.t(StyleManager.CAT_NAMES[i]), textX, y + (rowH - 2 - 8) / 2, on ? WHITE : hover ? Theme.accent() : Theme.muted(), false);
+			if (click && hover && !on) {
 				cat = i;
 				scroll = 0;
 			}
-			tx += tw + 4;
 		}
+
+		// Kopfzeile rechts
+		int cx = SIDE_W + 14;
+		g.drawString(this.font, "RLX", cx, 9, Theme.accent(), false);
+		g.drawString(this.font, " STYLES", cx + this.font.width("RLX"), 9, Theme.second(), false);
+		g.drawString(this.font, Lang.t("Click a style to use it"), cx, 21, Theme.muted(), false);
 
 		// Style-Karten
 		String c = StyleManager.CATS[cat];
 		String active = StyleManager.active(c);
-		int cols = Math.max(1, (w - 36 + GAP) / (CARD_W + GAP));
+		int areaW = w - SIDE_W - 14 - 22;
+		int cols = Math.max(1, (areaW + GAP) / (CARD_W + GAP));
 		String[] styleList = StyleManager.styles(c);
-		int rowH = CARD_H + GAP;
-		int visibleRows = Math.max(1, (h - 24 - (TOP + 14)) / rowH);
+		int top = 40;
+		int rowStep = CARD_H + GAP;
+		int visibleRows = Math.max(1, (h - 24 - top) / rowStep);
 		int totalRows = (styleList.length + cols - 1) / cols;
 		int maxScroll = Math.max(0, totalRows - visibleRows);
 		scroll = Math.max(0, Math.min(maxScroll, scroll));
 		if (maxScroll > 0) {
-			int trackTop = TOP + 14;
-			int trackH = visibleRows * rowH - GAP;
+			int trackH = visibleRows * rowStep - GAP;
 			int barH = Math.max(18, trackH * visibleRows / totalRows);
-			int barY = trackTop + (trackH - barH) * scroll / maxScroll;
-			g.fill(w - 8, trackTop, w - 5, trackTop + trackH, Theme.card());
+			int barY = top + (trackH - barH) * scroll / maxScroll;
+			g.fill(w - 8, top, w - 5, top + trackH, Theme.card());
 			g.fill(w - 8, barY, w - 5, barY + barH, Theme.accent());
-			centered(g, Lang.t("Scroll for more styles"), w / 2, h - 14, Theme.muted());
+			centered(g, Lang.t("Scroll for more styles"), SIDE_W + (w - SIDE_W) / 2, h - 14, Theme.muted());
 		}
 		for (int i = 0; i < styleList.length; i++) {
 			int row = i / cols - scroll;
@@ -133,26 +158,15 @@ public class StylesScreen extends Screen {
 				continue;
 			}
 			String st = styleList[i];
-			int x = 12 + (i % cols) * (CARD_W + GAP);
-			int y = TOP + 14 + row * rowH;
+			int x = cx + (i % cols) * (CARD_W + GAP);
+			int y = top + row * rowStep;
 			boolean on = st.equals(active);
 			boolean hover = inside(mx, my, x, y, CARD_W, CARD_H);
 			g.fill(x, y, x + CARD_W, y + CARD_H, hover ? Theme.cardHover() : on ? Theme.mix(Theme.card(), Theme.accent(), 0.25f) | 0xFF000000 : Theme.card());
 			if (on) {
 				g.fill(x, y + CARD_H - 2, x + CARD_W, y + CARD_H, Theme.accent());
 			}
-			int[] px = preview(c, st);
-			int ox = x + (CARD_W - 16 * SCALE) / 2;
-			int oy = y + 8;
-			for (int py = 0; py < 16; py++) {
-				for (int pxx = 0; pxx < 16; pxx++) {
-					int argb = px[py * 16 + pxx];
-					if ((argb >>> 24) > 20) {
-						int a = 0xFF000000 | argb;
-						g.fill(ox + pxx * SCALE, oy + py * SCALE, ox + (pxx + 1) * SCALE, oy + (py + 1) * SCALE, a);
-					}
-				}
-			}
+			drawIcon(g, c, st, x + (CARD_W - 16 * SCALE) / 2, y + 8, SCALE);
 			centered(g, Lang.t(StyleManager.styleName(st)), x + CARD_W / 2, y + CARD_H - 20, on ? WHITE : Theme.muted());
 			if (click && hover && !on) {
 				StyleManager.apply(c, st);

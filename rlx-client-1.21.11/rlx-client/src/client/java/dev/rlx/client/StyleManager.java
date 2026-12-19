@@ -12,8 +12,8 @@ import net.minecraft.server.packs.repository.PackRepository;
 
 /** RLX Styles: farbige Item-/Block-Texturen als eingebaute Resource-Packs, die per Klick aktiviert werden. */
 public final class StyleManager {
-	public static final String[] CATS = {"elytra", "crystal", "gap", "cobweb", "pearl", "anchor", "glowstone", "obsidian", "armor", "totem", "glint"};
-	public static final String[] CAT_NAMES = {"Elytra", "Crystal", "Gap", "Cobweb", "Pearl", "Anchor", "Glowstone", "Obsidian", "Armor", "Totem", "Glint"};
+	public static final String[] CATS = {"obsidian", "crystal", "anchor", "glowstone", "elytra", "gap", "cobweb", "pearl", "totem", "armor", "glint"};
+	public static final String[] CAT_NAMES = {"Obsidian", "Crystals", "Respawn Anchor", "Glowstone", "Elytra", "Golden Apples", "Cobwebs", "Pearls", "Totems", "Armor", "Glint"};
 	private static final String[] COLORS = {"red", "orange", "green", "cyan", "blue", "purple", "pink", "dark", "light"};
 
 	/** Grosse Farbliste fuer Cobweb, Armor und Gap (Reihenfolge wie im Styles-Menue). */
@@ -27,7 +27,11 @@ public final class StyleManager {
 		l.add("default");
 		switch (cat) {
 			case "cobweb", "armor", "gap" -> {
-				l.addAll(List.of(BIG));
+				for (String s : BIG) {
+					if (!(cat.equals("armor") && s.equals("galaxy"))) {
+						l.add(s);
+					}
+				}
 				return l.toArray(new String[0]);
 			}
 			case "crystal", "anchor", "glowstone" -> l.add("a7mz");
