@@ -97,6 +97,16 @@ public class RlxMenuScreen extends Screen {
 				() -> this.minecraft.setScreen(ModuleSettingsScreen.forSaturation(this)));
 	}
 
+	private Card dropProtection() {
+		return new Card(Lang.t("Drop Protection"), Lang.t("Right click: items"), () -> RlxConfig.dropOn, () -> RlxConfig.dropOn = !RlxConfig.dropOn, null, false,
+				() -> this.minecraft.setScreen(new ItemPickerScreen(this, ItemPickerScreen.Mode.DROP)));
+	}
+
+	private Card itemScale() {
+		return new Card(Lang.t("Item Scale"), Lang.t("Right click: items"), () -> RlxConfig.scaleOn, () -> RlxConfig.scaleOn = !RlxConfig.scaleOn, null, false,
+				() -> this.minecraft.setScreen(new ItemPickerScreen(this, ItemPickerScreen.Mode.SCALE)));
+	}
+
 	private Card hitColor() {
 		return new Card(Lang.t("Hit Color"), Lang.t("Tint on hit"), () -> RlxConfig.hitFlash, () -> RlxConfig.hitFlash = !RlxConfig.hitFlash, null, false,
 				() -> this.minecraft.setScreen(ModuleSettingsScreen.forHitColor(this)));
@@ -130,6 +140,8 @@ public class RlxMenuScreen extends Screen {
 				l.add(crosshair());
 				l.add(brightness());
 				l.add(feature(RlxFeature.FREELOOK));
+				l.add(dropProtection());
+				l.add(itemScale());
 			}
 			case 1 -> {
 				l.add(module(RlxModule.CPS));
@@ -141,6 +153,7 @@ public class RlxMenuScreen extends Screen {
 				l.add(crosshair());
 				l.add(info(Lang.t("Hitboxes"), "Vanilla: F3 + B"));
 				l.add(feature(RlxFeature.FREELOOK));
+				l.add(dropProtection());
 			}
 			case 2 -> {
 				l.add(feature(RlxFeature.FULLBRIGHT));
@@ -279,6 +292,19 @@ public class RlxMenuScreen extends Screen {
 			badge(g, mid, cy, "XYZ");
 		} else if (is(t, "RLX Menu") || is(t, "RLX Client")) {
 			badge(g, mid, cy, "RLX");
+		} else if (is(t, "Drop Protection")) {
+			rect(g, x + 8, y + 2, 8, 2, white);
+			rect(g, x + 7, y + 4, 2, 7, white);
+			rect(g, x + 15, y + 4, 2, 7, white);
+			rect(g, x + 4, y + 11, 16, 12, 0xFFFFC94D);
+			rect(g, x + 4, y + 11, 16, 2, 0xFFFFE9A0);
+			rect(g, x + 11, y + 15, 2, 5, 0xFF0A0A18);
+		} else if (is(t, "Item Scale")) {
+			rect(g, x + 1, y + 14, 8, 8, a);
+			rect(g, x + 10, y + 2, 13, 20, b);
+			rect(g, x + 10, y + 2, 13, 2, white);
+			rect(g, x + 2, y + 4, 6, 1, white);
+			rect(g, x + 6, y + 2, 1, 5, white);
 		} else if (is(t, "Armor HUD")) {
 			for (int r = 0; r < 18; r++) {
 				int w = r < 10 ? 20 : Math.max(2, 20 - (r - 9) * 3);

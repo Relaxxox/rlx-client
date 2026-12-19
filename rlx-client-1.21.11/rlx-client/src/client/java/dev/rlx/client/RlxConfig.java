@@ -51,6 +51,11 @@ public final class RlxConfig {
 	public static boolean xmas = false;
 	public static int menuDesign = 1;
 	public static boolean fullbrightOn = false;
+	public static boolean dropOn = false;
+	public static boolean scaleOn = false;
+	public static final java.util.Set<String> dropHotbar = new java.util.HashSet<>();
+	public static final java.util.Set<String> dropInv = new java.util.HashSet<>();
+	public static final java.util.Map<String, Integer> itemScale = new java.util.HashMap<>();
 	public static int winX;
 	public static int winY;
 	public static int winW;
@@ -112,6 +117,11 @@ public final class RlxConfig {
 		boolean xmas = false;
 		int menuDesign = 1;
 		boolean fullbrightOn = false;
+		boolean dropOn = false;
+		boolean scaleOn = false;
+		java.util.List<String> dropHotbar = new java.util.ArrayList<>();
+		java.util.List<String> dropInv = new java.util.ArrayList<>();
+		java.util.Map<String, Integer> itemScale = new java.util.HashMap<>();
 		int winX;
 		int winY;
 		int winW;
@@ -165,6 +175,20 @@ public final class RlxConfig {
 			xmas = d.xmas;
 			menuDesign = Math.max(0, Math.min(3, d.menuDesign));
 			fullbrightOn = d.fullbrightOn;
+			dropOn = d.dropOn;
+			scaleOn = d.scaleOn;
+			dropHotbar.clear();
+			dropInv.clear();
+			itemScale.clear();
+			if (d.dropHotbar != null) {
+				dropHotbar.addAll(d.dropHotbar);
+			}
+			if (d.dropInv != null) {
+				dropInv.addAll(d.dropInv);
+			}
+			if (d.itemScale != null) {
+				itemScale.putAll(d.itemScale);
+			}
 			winX = d.winX;
 			winY = d.winY;
 			winW = d.winW;
@@ -229,6 +253,11 @@ public final class RlxConfig {
 		d.xmas = xmas;
 		d.menuDesign = menuDesign;
 		d.fullbrightOn = fullbrightOn;
+		d.dropOn = dropOn;
+		d.scaleOn = scaleOn;
+		d.dropHotbar = new java.util.ArrayList<>(dropHotbar);
+		d.dropInv = new java.util.ArrayList<>(dropInv);
+		d.itemScale = new java.util.HashMap<>(itemScale);
 		d.winX = winX;
 		d.winY = winY;
 		d.winW = winW;

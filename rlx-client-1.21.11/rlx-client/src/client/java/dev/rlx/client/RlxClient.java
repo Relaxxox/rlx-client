@@ -38,6 +38,9 @@ public class RlxClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		RlxConfig.load();
 		StyleManager.register();
+		DropProtection.register();
+		net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(net.minecraft.world.entity.EntityType.ITEM,
+				dev.rlx.client.items.ScaledItemRenderer::new);
 
 		KeyMapping.Category category = KeyMapping.Category.register(id("main"));
 		openMenuKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(

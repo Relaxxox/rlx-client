@@ -149,6 +149,40 @@ public class ModuleSettingsScreen extends Screen {
 		return s;
 	}
 
+	public static ModuleSettingsScreen forDropItem(Screen parent, net.minecraft.world.item.Item item) {
+		String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString();
+		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, new net.minecraft.world.item.ItemStack(item).getHoverName().getString());
+		s.toggle(Lang.t("Hotbar (Q key)"), () -> RlxConfig.dropHotbar.contains(id), () -> {
+			if (!RlxConfig.dropHotbar.remove(id)) {
+				RlxConfig.dropHotbar.add(id);
+			}
+			RlxConfig.save();
+		});
+		s.toggle(Lang.t("Inventory"), () -> RlxConfig.dropInv.contains(id), () -> {
+			if (!RlxConfig.dropInv.remove(id)) {
+				RlxConfig.dropInv.add(id);
+			}
+			RlxConfig.save();
+		});
+		s.note(Lang.t("Hotbar blocks Q in the game. Inventory blocks dropping in menus."));
+		return s;
+	}
+
+	public static ModuleSettingsScreen forScaleItem(Screen parent, net.minecraft.world.item.Item item) {
+		String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString();
+		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, new net.minecraft.world.item.ItemStack(item).getHoverName().getString());
+		s.slider(Lang.t("Size (1-10)"), 1, 10, () -> RlxConfig.itemScale.getOrDefault(id, 1), v -> {
+			if (v <= 1) {
+				RlxConfig.itemScale.remove(id);
+			} else {
+				RlxConfig.itemScale.put(id, v);
+			}
+			RlxConfig.save();
+		});
+		s.note(Lang.t("How big the item looks when it lies on the ground."));
+		return s;
+	}
+
 	public static ModuleSettingsScreen forKey(Screen parent, String title, KeyMapping key) {
 		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, title);
 		s.key(Lang.t("Keybind"), key);
