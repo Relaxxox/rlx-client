@@ -108,6 +108,11 @@ public class RlxMenuScreen extends Screen {
 				() -> this.minecraft.setScreen(new ItemPickerScreen(this, ItemPickerScreen.Mode.SCALE)));
 	}
 
+	private Card itemCounter() {
+		return new Card(Lang.t("Item Counter"), Lang.t("Right click: items"), () -> RlxConfig.counterOn, () -> RlxConfig.counterOn = !RlxConfig.counterOn, null, false,
+				() -> this.minecraft.setScreen(ModuleSettingsScreen.forCounter(this)));
+	}
+
 	private Card hitColor() {
 		return new Card(Lang.t("Hit Color"), Lang.t("Tint on hit"), () -> RlxConfig.hitFlash, () -> RlxConfig.hitFlash = !RlxConfig.hitFlash, null, false,
 				() -> this.minecraft.setScreen(ModuleSettingsScreen.forHitColor(this)));
@@ -143,6 +148,7 @@ public class RlxMenuScreen extends Screen {
 				l.add(feature(RlxFeature.FREELOOK));
 				l.add(dropProtection());
 				l.add(itemScale());
+				l.add(itemCounter());
 			}
 			case 1 -> {
 				l.add(module(RlxModule.CPS));
@@ -559,6 +565,14 @@ public class RlxMenuScreen extends Screen {
 				graphics.fill(mid - 14, cy + 9, mid + 14, cy + 25, 0xFF0A0A18);
 				graphics.fillGradient(mid - 13, cy + 10, mid + 13, cy + 24, Theme.accent(), Theme.second());
 				centered(graphics, tag, mid, cy + 13, WHITE);
+			} else if (c.title().equals(Lang.t("Item Counter"))) {
+				graphics.fill(mid - 10, cy + 7, mid + 10, cy + 27, 0xFF0A0A18);
+				graphics.fillGradient(mid - 9, cy + 8, mid + 9, cy + 26, Theme.accent(), Theme.second());
+				graphics.pose().pushMatrix();
+				graphics.pose().translate(mid - 3, cy + 12);
+				graphics.pose().scale(1.5f, 1.5f);
+				graphics.drawString(this.font, "5", 0, 0, WHITE, false);
+				graphics.pose().popMatrix();
 			} else if (c.title().equals(Lang.t("Keystrokes"))) {
 				String[] keys = {"W", "A", "S", "D"};
 				int[][] pos = {{9, 0}, {0, 12}, {9, 12}, {18, 12}};

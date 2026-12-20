@@ -102,7 +102,9 @@ public class StylesScreen extends Screen {
 
 		int n = StyleManager.CATS.length;
 		int listTop = 40;
-		int rowH = Math.max(14, Math.min(30, (h - listTop - 8) / n));
+		int optH = 24;
+		int optTop = h - 10 - StyleManager.OPTIONS.length * optH;
+		int rowH = Math.max(14, Math.min(30, (optTop - 6 - listTop) / n));
 		int iconScale = rowH >= 24 ? 1 : 0;
 		for (int i = 0; i < n; i++) {
 			int y = listTop + i * rowH;
@@ -123,6 +125,29 @@ public class StylesScreen extends Screen {
 			if (click && hover && !on) {
 				cat = i;
 				scroll = 0;
+			}
+		}
+
+		// Schalter unten links (Low Fire, Small Totem)
+		g.fill(10, optTop - 6, SIDE_W - 10, optTop - 5, Theme.line());
+		for (int i = 0; i < StyleManager.OPTIONS.length; i++) {
+			String[] opt = StyleManager.OPTIONS[i];
+			int y = optTop + i * optH;
+			boolean on = StyleManager.optionOn(opt[0]);
+			boolean hover = inside(mx, my, 6, y, SIDE_W - 12, optH - 2);
+			if (hover) {
+				g.fill(6, y, SIDE_W - 6, y + optH - 2, Theme.cardHover());
+			}
+			g.drawString(this.font, Lang.t(opt[1]), 16, y + (optH - 2 - 8) / 2, on ? WHITE : Theme.muted(), false);
+			int pw = 28;
+			int px = SIDE_W - 16 - pw;
+			int py = y + (optH - 2 - 12) / 2;
+			g.fill(px, py, px + pw, py + 12, on ? Theme.accent() : 0xFF2A2A4A);
+			int kx = on ? px + pw - 11 : px + 1;
+			g.fill(kx, py + 1, kx + 10, py + 11, WHITE);
+			if (click && hover) {
+				StyleManager.setOption(opt[0], !on);
+				return;
 			}
 		}
 

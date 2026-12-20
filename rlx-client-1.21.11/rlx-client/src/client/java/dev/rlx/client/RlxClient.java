@@ -39,6 +39,7 @@ public class RlxClient implements ClientModInitializer {
 		RlxConfig.load();
 		StyleManager.register();
 		DropProtection.register();
+		dev.rlx.client.hud.ItemCounter.register();
 		net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(net.minecraft.world.entity.EntityType.ITEM,
 				dev.rlx.client.items.ScaledItemRenderer::new);
 

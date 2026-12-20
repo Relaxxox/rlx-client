@@ -21,7 +21,7 @@ import org.lwjgl.glfw.GLFW;
 
 /** Raster mit allen Items des Spiels (Suche + Seiten). Klick auf ein Item oeffnet seine Einstellungen. */
 public class ItemPickerScreen extends Screen {
-	public enum Mode { DROP, SCALE }
+	public enum Mode { DROP, SCALE, COUNT }
 
 	private static final int WHITE = 0xFFFFFFFF;
 	private static final int PW = 520;
@@ -178,9 +178,9 @@ public class ItemPickerScreen extends Screen {
 			g.fill(PW * i / segs, 0, PW * (i + 1) / segs, 2, Theme.mix(Theme.accent(), Theme.second(), i / (float) (segs - 1)) | 0xFF000000);
 		}
 
-		String title = mode == Mode.DROP ? Lang.t("Drop Protection") : Lang.t("Item Scale");
+		String title = mode == Mode.DROP ? Lang.t("Drop Protection") : mode == Mode.COUNT ? Lang.t("Item Counter") : Lang.t("Item Scale");
 		g.drawString(this.font, title, PAD, 10, Theme.accent(), false);
-		g.drawString(this.font, Lang.t("Click an item to set it up"), PAD, 22, Theme.muted(), false);
+		g.drawString(this.font, Lang.t(mode == Mode.COUNT ? "Click an item to add or remove it" : "Click an item to set it up"), PAD, 22, Theme.muted(), false);
 
 		int dx = PW - PAD - 58;
 		boolean dh = inside(mx, my, dx, 8, 58, 16);
@@ -220,6 +220,10 @@ public class ItemPickerScreen extends Screen {
 				if (RlxConfig.dropInv.contains(id)) {
 					g.fill(x + CELL - 8, y + CELL - 8, x + CELL - 3, y + CELL - 3, Theme.second());
 				}
+			} else if (mode == Mode.COUNT) {
+				if (RlxConfig.countItems.contains(id)) {
+					g.fill(x + 1, y + 1, x + 6, y + 6, Theme.accent());
+				}
 			} else {
 				int level = RlxConfig.itemScale.getOrDefault(id, 1);
 				if (level > 1) {
@@ -230,9 +234,18 @@ public class ItemPickerScreen extends Screen {
 				hovered = item;
 				if (cl || cr) {
 					final Item chosen = item;
-					pending = () -> this.minecraft.setScreen(mode == Mode.DROP
-							? ModuleSettingsScreen.forDropItem(this, chosen)
-							: ModuleSettingsScreen.forScaleItem(this, chosen));
+					if (mode == Mode.COUNT) {
+						pending = () -> {
+							if (!RlxConfig.countItems.remove(id)) {
+								RlxConfig.countItems.add(id);
+							}
+							RlxConfig.save();
+						};
+					} else {
+						pending = () -> this.minecraft.setScreen(mode == Mode.DROP
+								? ModuleSettingsScreen.forDropItem(this, chosen)
+								: ModuleSettingsScreen.forScaleItem(this, chosen));
+					}
 				}
 			}
 		}

@@ -75,10 +75,47 @@ public final class StyleManager {
 		return "rlxstyle_" + cat + "_" + style;
 	}
 
+	/** Schalter unten in der Seitenleiste: id, Anzeigename. */
+	public static final String[][] OPTIONS = {{"lowfire", "Low Fire"}, {"smalltotem", "Small Totem"}};
+
+	public static boolean optionOn(String opt) {
+		PackRepository repo = Minecraft.getInstance().getResourcePackRepository();
+		for (String id : repo.getSelectedIds()) {
+			if (id.contains(key("opt", opt))) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	public static void setOption(String opt, boolean on) {
+		Minecraft mc = Minecraft.getInstance();
+		PackRepository repo = mc.getResourcePackRepository();
+		List<String> sel = new ArrayList<>(repo.getSelectedIds());
+		sel.removeIf(id -> id.contains(key("opt", opt)));
+		if (on) {
+			for (String id : repo.getAvailableIds()) {
+				if (id.contains(key("opt", opt)) && !sel.contains(id)) {
+					sel.add(id);
+				}
+			}
+		}
+		repo.setSelected(sel);
+		mc.options.updateResourcePacks(repo);
+	}
+
 	public static void register() {
 		ModContainer mod = FabricLoader.getInstance().getModContainer(RlxClient.MOD_ID).orElse(null);
 		if (mod == null) {
 			return;
+		}
+		for (String[] opt : OPTIONS) {
+			try {
+				ResourceLoader.registerBuiltinPack(RlxClient.id(key("opt", opt[0])), mod,
+						Component.literal("RLX " + opt[1]), PackActivationType.NORMAL);
+			} catch (Throwable t) {
+				RlxClient.LOGGER.warn("Option-Pack konnte nicht registriert werden: {}", opt[0], t);
+			}
 		}
 		for (int c = 0; c < CATS.length; c++) {
 			String[] list = styles(CATS[c]);
