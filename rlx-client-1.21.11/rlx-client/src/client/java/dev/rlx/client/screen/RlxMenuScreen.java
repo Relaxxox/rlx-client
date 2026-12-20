@@ -51,6 +51,7 @@ public class RlxMenuScreen extends Screen {
 	private final Screen parent;
 	private boolean prevLeft = true;
 	private String query = "";
+	private boolean searchFocus = false;
 	private boolean prevRight = true;
 
 	/** Karte: Schalter (on != null), Aktion/Info (on == null), soon = noch nicht verfuegbar. */
@@ -516,13 +517,17 @@ public class RlxMenuScreen extends Screen {
 
 		// Suche
 		int sy = 40;
-		graphics.fill(pad, sy, pw - pad, sy + 18, Theme.card());
-		graphics.fill(pad, sy + 17, pw - pad, sy + 18, query.isEmpty() ? 0xFF4A4A78 : Theme.accent());
-		if (query.isEmpty()) {
+		boolean hoverSearch = inside(mx, my, pad, sy, pw - 2 * pad, 18);
+		if (clickL) {
+			searchFocus = hoverSearch;
+		}
+		graphics.fill(pad, sy, pw - pad, sy + 18, hoverSearch && !searchFocus ? Theme.cardHover() : Theme.card());
+		graphics.fill(pad, sy + 17, pw - pad, sy + 18, searchFocus || !query.isEmpty() ? Theme.accent() : 0xFF4A4A78);
+		boolean blink = (System.currentTimeMillis() / 500) % 2 == 0;
+		if (query.isEmpty() && !searchFocus) {
 			centered(graphics, Lang.t("Search modules ..."), pw / 2, sy + 5, Theme.muted());
 		} else {
-			boolean blink = (System.currentTimeMillis() / 500) % 2 == 0;
-			centered(graphics, query + (blink ? "_" : ""), pw / 2, sy + 5, WHITE);
+			centered(graphics, query + (searchFocus && blink ? "_" : ""), pw / 2, sy + 5, WHITE);
 		}
 
 		// Karten
@@ -644,14 +649,25 @@ public class RlxMenuScreen extends Screen {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		int key = event.key();
+		if (!searchFocus) {
+			return super.keyPressed(event);
+		}
+		if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+			searchFocus = false;
+			return true;
+		}
 		if (key == GLFW.GLFW_KEY_BACKSPACE) {
 			if (!query.isEmpty()) {
 				query = query.substring(0, query.length() - 1);
 			}
 			return true;
 		}
-		if (key == GLFW.GLFW_KEY_ESCAPE && !query.isEmpty()) {
-			query = "";
+		if (key == GLFW.GLFW_KEY_ESCAPE) {
+			if (!query.isEmpty()) {
+				query = "";
+			} else {
+				searchFocus = false;
+			}
 			return true;
 		}
 		if (query.length() < 24) {

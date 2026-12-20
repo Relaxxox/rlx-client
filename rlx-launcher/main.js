@@ -6,6 +6,7 @@ const fs = require("fs");
 const { execFile } = require("child_process");
 const { promisify } = require("util");
 const { Client } = require("minecraft-launcher-core");
+const DEFAULT_SKINS = require("./defaultskins.js");
 
 const execFileAsync = promisify(execFile);
 
@@ -474,27 +475,50 @@ async function getAuthClass() {
 	return Auth;
 }
 
-/** Anmeldung verschluesselt speichern (Windows: an dein Benutzerkonto gebunden). */
-function storeToken(token) {
+const ACCOUNTS_FILE = path.join(ROOT, "accounts.dat");
+
+/** Alle gespeicherten Accounts (verschluesselt, an dein Windows-Konto gebunden). */
+function loadAccounts() {
+	const empty = { active: "", list: [] };
 	try {
-		if (!token || !safeStorage.isEncryptionAvailable()) return;
-		fs.mkdirSync(ROOT, { recursive: true });
-		fs.writeFileSync(TOKEN_FILE, safeStorage.encryptString(String(token)));
+		if (!safeStorage.isEncryptionAvailable()) return empty;
+		if (fs.existsSync(ACCOUNTS_FILE)) {
+			const data = JSON.parse(safeStorage.decryptString(fs.readFileSync(ACCOUNTS_FILE)));
+			return { active: String(data.active || ""), list: Array.isArray(data.list) ? data.list : [] };
+		}
+		if (fs.existsSync(TOKEN_FILE)) {
+			// alte Version: ein einzelner Account
+			const token = safeStorage.decryptString(fs.readFileSync(TOKEN_FILE));
+			return { active: "legacy", list: [{ uuid: "legacy", name: "Account", token, expired: false }] };
+		}
 	} catch (err) {
-		log(`Anmeldung konnte nicht gespeichert werden: ${err}`);
+		log(`Accounts konnten nicht gelesen werden: ${err}`);
+	}
+	return empty;
+}
+
+function saveAccounts(data) {
+	try {
+		if (!safeStorage.isEncryptionAvailable()) return;
+		fs.mkdirSync(ROOT, { recursive: true });
+		fs.writeFileSync(ACCOUNTS_FILE, safeStorage.encryptString(JSON.stringify(data)));
+	} catch (err) {
+		log(`Accounts konnten nicht gespeichert werden: ${err}`);
 	}
 }
 
 function readToken() {
-	try {
-		if (!fs.existsSync(TOKEN_FILE) || !safeStorage.isEncryptionAvailable()) return null;
-		return safeStorage.decryptString(fs.readFileSync(TOKEN_FILE));
-	} catch {
-		return null;
-	}
+	const data = loadAccounts();
+	const entry = data.list.find((x) => x.uuid === data.active);
+	return entry && entry.token ? entry.token : null;
 }
 
+/** Entfernt den aktiven Account aus der Liste (Abmelden). */
 function forgetToken() {
+	const data = loadAccounts();
+	data.list = data.list.filter((x) => x.uuid !== data.active);
+	data.active = "";
+	saveAccounts(data);
 	try {
 		fs.unlinkSync(TOKEN_FILE);
 	} catch {
@@ -503,7 +527,33 @@ function forgetToken() {
 }
 
 function rememberLogin(xbox) {
-	if (xbox && typeof xbox.save === "function") storeToken(xbox.save());
+	if (!xbox || typeof xbox.save !== "function" || !mcAuth || !mcAuth.profile) return;
+	const data = loadAccounts();
+	data.list = data.list.filter((x) => x.uuid !== "legacy");
+	const id = mcAuth.profile.id;
+	const rec = { uuid: id, name: mcAuth.profile.name, token: xbox.save(), expired: false };
+	const old = data.list.find((x) => x.uuid === id);
+	if (old) Object.assign(old, rec);
+	else data.list.push(rec);
+	data.active = id;
+	saveAccounts(data);
+}
+
+function markExpired() {
+	const data = loadAccounts();
+	const entry = data.list.find((x) => x.uuid === data.active);
+	if (entry) {
+		entry.expired = true;
+		saveAccounts(data);
+	}
+}
+
+function accountList() {
+	const data = loadAccounts();
+	return {
+		active: mcAuth && mcAuth.profile ? mcAuth.profile.id : "",
+		list: data.list.map((x) => ({ uuid: x.uuid, name: x.name, expired: Boolean(x.expired) })),
+	};
 }
 
 /** Beim Start: gespeicherten Account automatisch wiederherstellen. */
@@ -522,6 +572,7 @@ async function restoreLogin() {
 		status("Bereit");
 	} catch (err) {
 		log(`Auto-Anmeldung fehlgeschlagen: ${err && err.message ? err.message : err}`);
+		markExpired();
 		status("Bitte neu anmelden.");
 	}
 }
@@ -872,6 +923,7 @@ handle("settings:save", (patch) => {
 		next.bgColor = patch.bgColor;
 	}
 	if (patch && typeof patch.xmas === "boolean") next.xmas = patch.xmas;
+	if (patch && (patch.lang === "de" || patch.lang === "en")) next.lang = patch.lang;
 	if (patch && patch.clearBgImage) {
 		if (next.bgImage && fs.existsSync(next.bgImage)) fs.unlinkSync(next.bgImage);
 		next.bgImage = "";
@@ -985,6 +1037,149 @@ handle("updates:apply", async (profileId, filename) => {
 	saveProfiles(data);
 	status("Bereit");
 	return data;
+});
+
+// ---------- Skin Changer ----------
+
+function pngInfo(buf) {
+	if (!Buffer.isBuffer(buf) || buf.length < 33 || buf.readUInt32BE(0) !== 0x89504e47) {
+		throw new Error("Das ist keine PNG-Datei.");
+	}
+	if (buf.length > 2 * 1024 * 1024) throw new Error("Die Datei ist zu groß (max. 2 MB).");
+	const w = buf.readUInt32BE(16);
+	const h = buf.readUInt32BE(20);
+	if (w !== 64 || (h !== 64 && h !== 32)) throw new Error(`Ein Skin muss 64x64 (oder 64x32) Pixel groß sein, die Datei hat ${w}x${h}.`);
+	return { w, h };
+}
+
+async function mojangJson(url) {
+	const res = await fetch(url, { headers: UA });
+	if (res.status === 204 || res.status === 404) return null;
+	if (res.status === 429) throw new Error("Zu viele Anfragen. Bitte warte einen Moment und versuche es noch einmal.");
+	if (!res.ok) throw new Error(`Mojang antwortet nicht (${res.status}).`);
+	return res.json();
+}
+
+handle("skin:defaults", () => DEFAULT_SKINS);
+
+handle("skin:lookup", async (rawName) => {
+	const name = String(rawName || "").trim();
+	if (!/^[A-Za-z0-9_]{1,16}$/.test(name)) throw new Error("Bitte einen gültigen Spielernamen eingeben (3-16 Zeichen, nur Buchstaben, Zahlen und _).");
+	const who = await mojangJson(`https://api.mojang.com/users/profiles/minecraft/${encodeURIComponent(name)}`);
+	if (!who || !who.id) throw new Error(`Spieler "${name}" wurde nicht gefunden.`);
+	const profile = await mojangJson(`https://sessionserver.mojang.com/session/minecraft/profile/${who.id}`);
+	const prop = profile && Array.isArray(profile.properties) ? profile.properties.find((p) => p.name === "textures") : null;
+	if (!prop) throw new Error(`${who.name} hat keinen eigenen Skin.`);
+	const tex = JSON.parse(Buffer.from(prop.value, "base64").toString("utf8"));
+	const skin = tex && tex.textures && tex.textures.SKIN;
+	if (!skin || !skin.url) throw new Error(`${who.name} hat keinen eigenen Skin.`);
+	const url = String(skin.url).replace(/^http:/, "https:");
+	if (!/^https:\/\/textures\.minecraft\.net\//.test(url)) throw new Error("Unerwartete Skin-Adresse.");
+	const res = await fetch(url, { headers: UA });
+	if (!res.ok) throw new Error(`Der Skin konnte nicht geladen werden (${res.status}).`);
+	const buf = Buffer.from(await res.arrayBuffer());
+	pngInfo(buf);
+	const model = skin.metadata && skin.metadata.model === "slim" ? "slim" : "classic";
+	return { name: who.name, model, data: buf.toString("base64") };
+});
+
+handle("skin:pick", async () => {
+	const res = await dialog.showOpenDialog(win, {
+		title: "Skin wählen",
+		properties: ["openFile"],
+		filters: [{ name: "Skin (PNG)", extensions: ["png"] }],
+	});
+	if (res.canceled || !res.filePaths[0]) return null;
+	const buf = fs.readFileSync(res.filePaths[0]);
+	pngInfo(buf);
+	return { name: path.basename(res.filePaths[0]), model: "classic", data: buf.toString("base64") };
+});
+
+async function skinToken() {
+	const auth = await login(false);
+	const token = auth && typeof auth.mclc === "function" ? auth.mclc().access_token : null;
+	if (!token) throw new Error("Bitte melde dich zuerst mit deinem Microsoft-Konto an.");
+	return token;
+}
+
+function skinError(res, text) {
+	if (res.status === 401) return "Deine Anmeldung ist abgelaufen. Bitte melde dich im Account-Menü neu an.";
+	if (res.status === 429) return "Zu viele Skin-Änderungen. Bitte warte ein paar Minuten.";
+	return `Mojang hat den Skin abgelehnt (${res.status}). ${String(text || "").slice(0, 160)}`;
+}
+
+handle("skin:apply", async (data, model) => {
+	const buf = Buffer.from(String(data || ""), "base64");
+	pngInfo(buf);
+	const variant = model === "slim" ? "slim" : "classic";
+	const token = await skinToken();
+	const form = new FormData();
+	form.append("variant", variant);
+	form.append("file", new Blob([buf], { type: "image/png" }), "skin.png");
+	const res = await fetch("https://api.minecraftservices.com/minecraft/profile/skins", {
+		method: "POST",
+		headers: { ...UA, Authorization: `Bearer ${token}` },
+		body: form,
+	});
+	if (!res.ok) throw new Error(skinError(res, await res.text().catch(() => "")));
+	log("Skin geändert.");
+	return true;
+});
+
+handle("skin:reset", async () => {
+	const token = await skinToken();
+	const res = await fetch("https://api.minecraftservices.com/minecraft/profile/skins/active", {
+		method: "DELETE",
+		headers: { ...UA, Authorization: `Bearer ${token}` },
+	});
+	if (!res.ok) throw new Error(skinError(res, await res.text().catch(() => "")));
+	log("Skin zurückgesetzt.");
+	return true;
+});
+
+handle("accounts:list", () => accountList());
+
+handle("accounts:use", async (uuid) => {
+	const data = loadAccounts();
+	const entry = data.list.find((x) => x.uuid === String(uuid));
+	if (!entry) throw new Error("Account nicht gefunden.");
+	if (mcAuth && mcAuth.profile && mcAuth.profile.id === entry.uuid) return accountList();
+	try {
+		if (!entry.token) throw new Error("kein Token");
+		status("Account wird gewechselt …");
+		const Auth = await getAuthClass();
+		const xbox = await new Auth("select_account").refresh(entry.token);
+		const minecraft = await xbox.getMinecraft();
+		xboxAuth = xbox;
+		mcAuth = minecraft;
+		rememberLogin(xbox);
+		send("account", accountInfo());
+		status("Bereit");
+	} catch (err) {
+		log(`Account-Wechsel fehlgeschlagen: ${err && err.message ? err.message : err}`);
+		const d = loadAccounts();
+		const e = d.list.find((x) => x.uuid === entry.uuid);
+		if (e) {
+			e.expired = true;
+			saveAccounts(d);
+		}
+		status("Bitte neu anmelden.");
+		throw new Error("Die Anmeldung ist abgelaufen. Klicke noch einmal auf „Account hinzufügen“ und melde dich neu an.");
+	}
+	return accountList();
+});
+
+handle("accounts:remove", (uuid) => {
+	const data = loadAccounts();
+	data.list = data.list.filter((x) => x.uuid !== String(uuid));
+	if (data.active === String(uuid)) data.active = "";
+	saveAccounts(data);
+	if (mcAuth && mcAuth.profile && mcAuth.profile.id === String(uuid)) {
+		mcAuth = null;
+		xboxAuth = null;
+		send("account", null);
+	}
+	return accountList();
 });
 
 handle("account:logout", () => {

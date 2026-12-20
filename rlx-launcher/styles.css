@@ -564,3 +564,63 @@ body.xmas .eyebrow { color: #7be3a0; }
 body.xmas .brand { color: #fff; }
 .xmas-row { margin-bottom: 10px; }
 .modal-card input { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2, #14141f); color: #fff; font: inherit; }
+
+/* ---------- Skin Changer ---------- */
+
+#view-skin .head h2 { margin: 0; }
+.skin-layout { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 28px; align-items: start; }
+.skin-left { min-width: 0; }
+.skin-search { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+.skin-search input { min-width: 0; }
+.skin-msg { min-height: 20px; margin-bottom: 14px; font-size: 13px; color: var(--muted); }
+.skin-msg.error { color: var(--danger); }
+.skin-msg.ok { color: #5ee08a; }
+.skin-left h3 { margin-top: 6px; }
+.skin-left h3.skin-h { margin-top: 28px; }
+.seg { display: inline-flex; margin: 12px 0 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 4px; gap: 4px; }
+.seg button { background: transparent; border: none; color: var(--muted); padding: 8px 18px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.seg button:hover { color: var(--text); }
+.seg button.active { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--text); }
+.skin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 12px; margin-top: 14px; }
+.skin-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; cursor: pointer; color: var(--text); font-family: inherit; }
+.skin-card:hover { border-color: var(--accent); }
+.skin-card.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+.skin-card canvas { width: 48px; height: 96px; image-rendering: pixelated; }
+.skin-card .n { font-size: 13px; font-weight: 600; }
+.skin-card .m { font-size: 11px; color: var(--muted); }
+.skin-right { display: flex; flex-direction: column; align-items: center; gap: 12px; position: sticky; top: 0; }
+.skin-stage { width: 100%; display: flex; align-items: center; justify-content: center; padding: 22px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+.skin-stage canvas { width: 160px; height: 320px; image-rendering: pixelated; }
+.skin-cap { font-size: 13px; color: var(--muted); text-align: center; }
+
+/* ---------- Account-Liste ---------- */
+
+.acc-fly {
+	position: absolute;
+	top: calc(100% + 6px);
+	left: calc(100% + 14px);
+	width: 270px;
+	z-index: 25;
+	background: var(--panel-2);
+	border: 1px solid var(--accent);
+	border-radius: 12px;
+	padding: 10px 8px 8px;
+	box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+}
+.fly-head { font-size: 11px; letter-spacing: 0.12em; color: var(--muted); font-weight: 700; padding: 2px 8px 8px; }
+.fly-list { display: flex; flex-direction: column; gap: 2px; max-height: 260px; overflow-y: auto; }
+.fly-row { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 9px; cursor: pointer; }
+.fly-row:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+.fly-row.active { background: color-mix(in srgb, var(--accent) 12%, transparent); cursor: default; }
+.fly-row img { width: 30px; height: 30px; border-radius: 6px; image-rendering: pixelated; background: var(--panel); flex: none; }
+.fly-txt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.fly-name { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fly-sub { font-size: 12px; }
+.fly-name.bad, .fly-sub.bad { color: var(--danger); }
+.fly-warn { width: 18px; height: 18px; border-radius: 50%; background: color-mix(in srgb, var(--danger) 25%, transparent); color: var(--danger); font-size: 12px; font-weight: 800; display: grid; place-items: center; flex: none; }
+.fly-dot { width: 9px; height: 9px; border-radius: 50%; background: #3ddc84; flex: none; margin-right: 4px; }
+.fly-del { background: transparent; border: none; color: var(--muted); font-size: 14px; cursor: pointer; padding: 4px 6px; border-radius: 6px; flex: none; }
+.fly-del:hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 16%, transparent); }
+.fly-add { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 6px; padding: 10px 8px; background: transparent; border: none; border-top: 1px solid var(--line); border-radius: 0 0 9px 9px; color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; text-align: left; }
+.fly-add:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.fly-add .plus { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--muted); color: var(--muted); display: grid; place-items: center; font-size: 15px; line-height: 1; }

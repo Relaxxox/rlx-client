@@ -1,6 +1,6 @@
 {
 	"name": "rlx-launcher",
-	"version": "0.8.1",
+	"version": "0.10.0",
 	"description": "RLX Launcher - cleaner Minecraft-Launcher fuer den RLX Client",
 	"author": "RLX",
 	"license": "MIT",
@@ -23,6 +23,8 @@
 		"files": [
 			"main.js",
 			"preload.js",
+			"defaultskins.js",
+			"i18n.js",
 			"index.html",
 			"renderer.js",
 			"styles.css",

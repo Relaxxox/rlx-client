@@ -37,6 +37,7 @@ public class ItemPickerScreen extends Screen {
 	private final Screen parent;
 	private final Mode mode;
 	private String query = "";
+	private boolean searchFocus = false;
 	private String lastQuery = null;
 	private List<Item> shown = new ArrayList<>();
 	private int page = 0;
@@ -129,7 +130,11 @@ public class ItemPickerScreen extends Screen {
 		prevLeft = left;
 		prevRight = right;
 
-		for (char c : Keys.poll().toCharArray()) {
+		String typed = Keys.poll();
+		if (!searchFocus) {
+			typed = "";
+		}
+		for (char c : typed.toCharArray()) {
 			if (c == '\b') {
 				if (!query.isEmpty()) {
 					query = query.substring(0, query.length() - 1);
@@ -185,13 +190,17 @@ public class ItemPickerScreen extends Screen {
 		}
 
 		// Suche
-		g.fill(PAD, 36, PW - PAD, 54, Theme.card());
-		g.fill(PAD, 53, PW - PAD, 54, query.isEmpty() ? 0xFF4A4A78 : Theme.accent());
-		if (query.isEmpty()) {
+		boolean hoverSearch = inside(mx, my, PAD, 36, PW - 2 * PAD, 18);
+		if (cl) {
+			searchFocus = hoverSearch;
+		}
+		g.fill(PAD, 36, PW - PAD, 54, hoverSearch && !searchFocus ? Theme.cardHover() : Theme.card());
+		g.fill(PAD, 53, PW - PAD, 54, searchFocus || !query.isEmpty() ? Theme.accent() : 0xFF4A4A78);
+		boolean blink = (System.currentTimeMillis() / 500) % 2 == 0;
+		if (query.isEmpty() && !searchFocus) {
 			centered(g, Lang.t("Search items ..."), PW / 2, 41, Theme.muted());
 		} else {
-			boolean blink = (System.currentTimeMillis() / 500) % 2 == 0;
-			centered(g, query + (blink ? "_" : ""), PW / 2, 41, WHITE);
+			centered(g, query + (searchFocus && blink ? "_" : ""), PW / 2, 41, WHITE);
 		}
 
 		// Raster
@@ -276,8 +285,12 @@ public class ItemPickerScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
-		if (event.key() == GLFW.GLFW_KEY_ESCAPE && !query.isEmpty()) {
-			query = "";
+		if (event.key() == GLFW.GLFW_KEY_ESCAPE && searchFocus) {
+			if (!query.isEmpty()) {
+				query = "";
+			} else {
+				searchFocus = false;
+			}
 			return true;
 		}
 		return super.keyPressed(event);

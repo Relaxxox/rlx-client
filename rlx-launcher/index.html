@@ -19,7 +19,13 @@
 				</span>
 				<span class="acc-caret">&#9662;</span>
 			</button>
+			<div class="acc-fly" id="acc-fly" hidden>
+				<div class="fly-head" id="fly-head">ACCOUNTS</div>
+				<div class="fly-list" id="fly-list"></div>
+				<button class="fly-add" id="fly-add"><span class="plus">+</span>Account hinzufügen</button>
+			</div>
 			<div class="menu" id="acc-menu" hidden>
+				<button data-act="skin">Skin Changer</button>
 				<button data-act="switch">Account wechseln</button>
 				<button data-act="logout">Abmelden</button>
 			</div>
@@ -221,6 +227,14 @@
 		</div>
 
 		<div class="block">
+			<h3>Sprache</h3>
+			<div class="chips">
+				<button class="chip" id="lang-de">Deutsch</button>
+				<button class="chip" id="lang-en">English</button>
+			</div>
+		</div>
+
+		<div class="block">
 			<h3>Farbe</h3>
 			<div class="chips" id="swatches"></div>
 			<label class="field inline">
@@ -252,9 +266,49 @@
 		</div>
 	</section>
 
+	<!-- Skin Changer -->
+	<section class="view" id="view-skin">
+		<div class="head">
+			<h2>Skin Changer</h2>
+			<div class="row center">
+				<button id="skin-reset" class="ghost">Auf Standard zurücksetzen</button>
+				<button id="skin-apply" class="solid" disabled>Skin anwenden</button>
+			</div>
+		</div>
+		<div class="skin-layout">
+			<div class="skin-left">
+				<div class="skin-search">
+					<input type="text" id="skin-name" placeholder="Spielername, zum Beispiel Relaxxox" maxlength="16" spellcheck="false" autocomplete="off">
+					<button id="skin-search" class="solid small">Suchen</button>
+					<button id="skin-file" class="ghost">Datei wählen …</button>
+				</div>
+				<p class="skin-msg" id="skin-msg"></p>
+
+				<h3>Modelltyp</h3>
+				<p class="muted">Classic hat breitere Arme, Slim hat schmalere Arme.</p>
+				<div class="seg" id="skin-model">
+					<button data-model="classic" class="active">Classic</button>
+					<button data-model="slim">Slim</button>
+				</div>
+
+				<h3 class="skin-h">Standard-Skins</h3>
+				<p class="muted">Wähle einen der Standard-Skins von Minecraft.</p>
+				<div class="skin-grid" id="skin-grid"></div>
+			</div>
+			<div class="skin-right">
+				<div class="skin-stage">
+					<canvas id="skin-canvas" width="16" height="32"></canvas>
+				</div>
+				<div class="skin-cap" id="skin-cap">Noch kein Skin gewählt</div>
+				<button id="skin-flip" class="ghost">Rückseite zeigen</button>
+			</div>
+		</div>
+	</section>
+
 	<div class="ctx" id="ctx" hidden></div>
 	<div class="modal" id="modal" hidden></div>
 
+	<script src="i18n.js"></script>
 	<script src="renderer.js"></script>
 </body>
 </html>
