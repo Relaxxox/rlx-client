@@ -487,6 +487,7 @@ function showView(name) {
 		v.classList.toggle("active", v.id === "view-" + name);
 	}
 	if (name === "mods" && lastResults.length === 0) runSearch();
+	if (name === "skin") skinOpen();
 }
 
 for (const btn of document.querySelectorAll("[data-view]")) {
@@ -640,19 +641,104 @@ async function doLogin(fn) {
 
 $("acc-chip").addEventListener("click", () => {
 	if (!account) doLogin(() => window.rlx.login());
-	else menu.hidden = !menu.hidden;
+	else {
+		menu.hidden = !menu.hidden;
+		if (menu.hidden) closeFly();
+	}
 });
 
 menu.addEventListener("click", (e) => {
 	const act = e.target.dataset && e.target.dataset.act;
-	if (act === "logout") {
+	if (act === "skin") {
+		menu.hidden = true;
+		showView("skin");
+	} else if (act === "logout") {
 		menu.hidden = true;
 		window.rlx.logout();
-	} else if (act === "switch") doLogin(() => window.rlx.switchAccount());
+	} else if (act === "switch") {
+		const fly = $("acc-fly");
+		fly.hidden = !fly.hidden;
+		if (!fly.hidden) loadAccountList();
+	}
+});
+
+function closeFly() {
+	$("acc-fly").hidden = true;
+}
+
+async function loadAccountList() {
+	const res = await window.rlx.accountsList();
+	if (res.ok) renderAccountList(res.data);
+}
+
+function renderAccountList(info) {
+	$("fly-head").textContent = `ACCOUNTS (${info.list.length})`;
+	const box = $("fly-list");
+	box.textContent = "";
+	for (const a of info.list) {
+		const row = document.createElement("div");
+		const active = a.uuid === info.active;
+		row.className = "fly-row" + (active ? " active" : "");
+		const img = document.createElement("img");
+		img.alt = "";
+		if (a.uuid !== "legacy") img.src = `https://mc-heads.net/avatar/${a.uuid}/32`;
+		const txt = document.createElement("div");
+		txt.className = "fly-txt";
+		const nm = document.createElement("span");
+		nm.className = "fly-name" + (a.expired ? " bad" : "");
+		nm.textContent = a.name;
+		txt.appendChild(nm);
+		if (a.expired) {
+			const st = document.createElement("span");
+			st.className = "fly-sub bad";
+			st.textContent = "Neu anmelden";
+			txt.appendChild(st);
+		}
+		row.append(img, txt);
+		if (a.expired) {
+			const warn = document.createElement("span");
+			warn.className = "fly-warn";
+			warn.textContent = "!";
+			row.appendChild(warn);
+		}
+		if (active) {
+			const dot = document.createElement("span");
+			dot.className = "fly-dot";
+			row.appendChild(dot);
+		} else {
+			const del = document.createElement("button");
+			del.className = "fly-del";
+			del.title = "Account entfernen";
+			del.textContent = "\u2715";
+			del.addEventListener("click", async (e) => {
+				e.stopPropagation();
+				if (!confirm(`Account "${a.name}" aus dem Launcher entfernen?`)) return;
+				const r = await window.rlx.accountsRemove(a.uuid);
+				if (r.ok) renderAccountList(r.data);
+			});
+			row.appendChild(del);
+		}
+		row.addEventListener("click", async () => {
+			if (active) return;
+			closeFly();
+			menu.hidden = true;
+			const r = await window.rlx.accountsUse(a.uuid);
+			if (!r.ok) $("status").textContent = "Fehler: " + r.error;
+		});
+		box.appendChild(row);
+	}
+}
+
+$("fly-add").addEventListener("click", () => {
+	closeFly();
+	doLogin(() => window.rlx.switchAccount());
 });
 
 document.addEventListener("click", (e) => {
-	if (!e.target.closest(".acc-wrap")) menu.hidden = true;
+	if (!e.target.closest(".acc-wrap")) {
+		menu.hidden = true;
+		closeFly();
+	}
 });
 
 $("discord").addEventListener("click", () => window.rlx.openLink("discord"));
@@ -670,6 +756,8 @@ async function init() {
 		settings = s.data;
 		applyAccent(settings.accent);
 	}
+	window.rlxI18n.set(settings.lang === "en" ? "en" : "de");
+	renderLangChips();
 	const si = await window.rlx.systemInfo();
 	if (si.ok) sysInfo = si.data;
 	await applyBackground();
@@ -684,7 +772,33 @@ async function init() {
 
 	const a = await window.rlx.getAccount();
 	applyAccount(a.ok ? a.data : null);
+
+	const back = sessionStorage.getItem("rlx-view");
+	if (back) {
+		sessionStorage.removeItem("rlx-view");
+		showView(back);
+	}
 }
+
+function renderLangChips() {
+	const en = settings && settings.lang === "en";
+	$("lang-en").classList.toggle("on", en);
+	$("lang-de").classList.toggle("on", !en);
+}
+
+$("lang-en").addEventListener("click", async () => {
+	const res = await call(window.rlx.saveSettings({ lang: "en" }));
+	if (res) settings = res;
+	window.rlxI18n.set("en");
+	renderLangChips();
+});
+
+$("lang-de").addEventListener("click", async () => {
+	const res = await call(window.rlx.saveSettings({ lang: "de" }));
+	if (res) settings = res;
+	sessionStorage.setItem("rlx-view", "settings");
+	location.reload();
+});
 
 init();
 
@@ -907,4 +1021,250 @@ $("xmas-toggle").addEventListener("click", async () => {
 		applyXmas();
 		renderSettings();
 	}
+});
+
+// ---------- Skin Changer ----------
+
+const skinCanvas = $("skin-canvas");
+let skinSel = null; // { name, model, data, defaultId }
+let skinImg = null;
+let skinSide = "front";
+let skinDefaultsReady = false;
+let skinOwnTried = false;
+let skinBusy = false;
+const skinCards = [];
+
+function skinMsg(text, kind) {
+	const node = $("skin-msg");
+	node.textContent = text || "";
+	node.classList.toggle("error", kind === "error");
+	node.classList.toggle("ok", kind === "ok");
+}
+
+function loadSkinImage(b64) {
+	return new Promise((resolve, reject) => {
+		const img = new Image();
+		img.onload = () => resolve(img);
+		img.onerror = () => reject(new Error("Das Bild konnte nicht gelesen werden."));
+		img.src = "data:image/png;base64," + b64;
+	});
+}
+
+/** Teile des Skins: [Quelle x, y, b, h, Ziel x, y, gespiegelt]. Zuerst die Grundschicht, dann die Overlays. */
+function skinParts(side, slim, legacy) {
+	const aw = slim ? 3 : 4;
+	const p = [];
+	const add = (sx, sy, sw, sh, dx, dy, flip) => p.push([sx, sy, sw, sh, dx, dy, Boolean(flip)]);
+	if (side === "front") {
+		add(8, 8, 8, 8, 4, 0);
+		add(20, 20, 8, 12, 4, 8);
+		add(44, 20, aw, 12, 4 - aw, 8);
+		if (legacy) add(44, 20, aw, 12, 12, 8, true);
+		else add(36, 52, aw, 12, 12, 8);
+		add(4, 20, 4, 12, 4, 20);
+		if (legacy) add(4, 20, 4, 12, 8, 20, true);
+		else add(20, 52, 4, 12, 8, 20);
+		add(40, 8, 8, 8, 4, 0);
+		if (!legacy) {
+			add(20, 36, 8, 12, 4, 8);
+			add(44, 36, aw, 12, 4 - aw, 8);
+			add(52, 52, aw, 12, 12, 8);
+			add(4, 36, 4, 12, 4, 20);
+			add(4, 52, 4, 12, 8, 20);
+		}
+	} else {
+		add(24, 8, 8, 8, 4, 0);
+		add(32, 20, 8, 12, 4, 8);
+		if (legacy) add(48 + aw, 20, aw, 12, 4 - aw, 8, true);
+		else add(40 + aw, 52, aw, 12, 4 - aw, 8);
+		add(48 + aw, 20, aw, 12, 12, 8);
+		if (legacy) add(12, 20, 4, 12, 4, 20, true);
+		else add(28, 52, 4, 12, 4, 20);
+		add(12, 20, 4, 12, 8, 20);
+		add(56, 8, 8, 8, 4, 0);
+		if (!legacy) {
+			add(32, 36, 8, 12, 4, 8);
+			add(56 + aw, 52, aw, 12, 4 - aw, 8);
+			add(48 + aw, 36, aw, 12, 12, 8);
+			add(12, 52, 4, 12, 4, 20);
+			add(12, 36, 4, 12, 8, 20);
+		}
+	}
+	return p;
+}
+
+function drawSkin(canvas, img, slim, side) {
+	canvas.width = 16;
+	canvas.height = 32;
+	const ctx = canvas.getContext("2d");
+	ctx.imageSmoothingEnabled = false;
+	ctx.clearRect(0, 0, 16, 32);
+	const legacy = img.height === 32;
+	for (const [sx, sy, sw, sh, dx, dy, flip] of skinParts(side, slim, legacy)) {
+		if (flip) {
+			ctx.save();
+			ctx.translate(dx + sw, dy);
+			ctx.scale(-1, 1);
+			ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+			ctx.restore();
+		} else {
+			ctx.drawImage(img, sx, sy, sw, sh, dx, dy, sw, sh);
+		}
+	}
+}
+
+function refreshSkinPreview() {
+	if (!skinSel || !skinImg) return;
+	drawSkin(skinCanvas, skinImg, skinSel.model === "slim", skinSide);
+	$("skin-cap").textContent = `${skinSel.name} · ${skinSel.model === "slim" ? "Slim" : "Classic"}`;
+	$("skin-apply").disabled = skinBusy;
+	for (const b of document.querySelectorAll("#skin-model button")) {
+		b.classList.toggle("active", b.dataset.model === skinSel.model);
+	}
+	for (const c of skinCards) {
+		c.node.classList.toggle("active", Boolean(skinSel.defaultId) && skinSel.defaultId === c.id);
+	}
+}
+
+async function setSkin(sel) {
+	try {
+		skinImg = await loadSkinImage(sel.data);
+	} catch (err) {
+		skinMsg(err.message, "error");
+		return false;
+	}
+	skinSel = sel;
+	refreshSkinPreview();
+	return true;
+}
+
+async function skinOpen() {
+	if (!skinDefaultsReady) {
+		skinDefaultsReady = true;
+		const res = await window.rlx.skinDefaults();
+		if (res.ok) {
+			const grid = $("skin-grid");
+			for (const d of res.data) {
+				const card = document.createElement("button");
+				card.className = "skin-card";
+				const cv = document.createElement("canvas");
+				const n = document.createElement("span");
+				n.className = "n";
+				n.textContent = d.name;
+				const m = document.createElement("span");
+				m.className = "m";
+				m.textContent = d.model === "slim" ? "Slim" : "Classic";
+				card.append(cv, n, m);
+				grid.appendChild(card);
+				skinCards.push({ id: d.id, node: card });
+				loadSkinImage(d.data).then((img) => drawSkin(cv, img, d.model === "slim", "front")).catch(() => {});
+				card.addEventListener("click", () => {
+					skinMsg("");
+					setSkin({ name: d.name, model: d.model, data: d.data, defaultId: d.id });
+				});
+			}
+		}
+	}
+	if (account && !skinOwnTried) {
+		skinOwnTried = true;
+		$("skin-name").value = account.name;
+		const res = await window.rlx.skinLookup(account.name);
+		if (res.ok && !skinSel) setSkin({ name: res.data.name, model: res.data.model, data: res.data.data });
+	}
+}
+
+async function skinSearch() {
+	const name = $("skin-name").value.trim();
+	if (!name) {
+		skinMsg("Bitte einen Spielernamen eingeben.", "error");
+		return;
+	}
+	skinMsg("Suche …");
+	const res = await window.rlx.skinLookup(name);
+	if (!res.ok) {
+		skinMsg(res.error, "error");
+		return;
+	}
+	if (await setSkin({ name: res.data.name, model: res.data.model, data: res.data.data })) {
+		skinMsg(`Skin von ${res.data.name} geladen. Mit „Skin anwenden“ übernimmst du ihn.`, "ok");
+	}
+}
+
+$("skin-search").addEventListener("click", skinSearch);
+$("skin-name").addEventListener("keydown", (e) => {
+	if (e.key === "Enter") skinSearch();
+});
+
+$("skin-file").addEventListener("click", async () => {
+	const res = await window.rlx.skinPick();
+	if (!res.ok) {
+		skinMsg(res.error, "error");
+		return;
+	}
+	if (res.data && (await setSkin(res.data))) skinMsg("Datei geladen. Mit „Skin anwenden“ übernimmst du sie.", "ok");
+});
+
+for (const b of document.querySelectorAll("#skin-model button")) {
+	b.addEventListener("click", () => {
+		if (!skinSel) {
+			for (const x of document.querySelectorAll("#skin-model button")) x.classList.toggle("active", x === b);
+			return;
+		}
+		skinSel.model = b.dataset.model;
+		refreshSkinPreview();
+	});
+}
+
+$("skin-flip").addEventListener("click", () => {
+	skinSide = skinSide === "front" ? "back" : "front";
+	$("skin-flip").textContent = skinSide === "front" ? "Rückseite zeigen" : "Vorderseite zeigen";
+	refreshSkinPreview();
+});
+
+function bumpAccountImages() {
+	if (!account) return;
+	const t = Date.now();
+	$("skin").src = `https://mc-heads.net/body/${account.uuid}/260?t=${t}`;
+	$("acc-head").src = `https://mc-heads.net/avatar/${account.uuid}/48?t=${t}`;
+}
+
+async function skinBusyRun(label, fn) {
+	if (skinBusy) return;
+	skinBusy = true;
+	$("skin-apply").disabled = true;
+	$("skin-reset").disabled = true;
+	skinMsg(label);
+	try {
+		await fn();
+	} finally {
+		skinBusy = false;
+		$("skin-reset").disabled = false;
+		$("skin-apply").disabled = !skinSel;
+	}
+}
+
+$("skin-apply").addEventListener("click", () => {
+	if (!skinSel) return;
+	skinBusyRun("Skin wird hochgeladen …", async () => {
+		const res = await window.rlx.skinApply(skinSel.data, skinSel.model);
+		if (!res.ok) {
+			skinMsg(res.error, "error");
+			return;
+		}
+		skinMsg("Skin geändert! Im Spiel siehst du ihn beim nächsten Beitritt zu einer Welt oder einem Server.", "ok");
+		bumpAccountImages();
+	});
+});
+
+$("skin-reset").addEventListener("click", () => {
+	if (!confirm("Skin auf den Standard-Skin zurücksetzen?")) return;
+	skinBusyRun("Skin wird zurückgesetzt …", async () => {
+		const res = await window.rlx.skinReset();
+		if (!res.ok) {
+			skinMsg(res.error, "error");
+			return;
+		}
+		skinMsg("Skin wurde auf den Standard zurückgesetzt.", "ok");
+		bumpAccountImages();
+	});
 });
