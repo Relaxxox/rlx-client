@@ -113,6 +113,11 @@ public class RlxMenuScreen extends Screen {
 				() -> this.minecraft.setScreen(ModuleSettingsScreen.forCounter(this)));
 	}
 
+	private Card clips() {
+		return new Card(Lang.t("Clips"), Lang.t("Right click: key"), () -> RlxConfig.clipsOn, () -> RlxConfig.clipsOn = !RlxConfig.clipsOn, null, false,
+				() -> this.minecraft.setScreen(ModuleSettingsScreen.forClips(this)));
+	}
+
 	private Card particles() {
 		return new Card(Lang.t("Particles"), Lang.t("Right click: particles"), () -> RlxConfig.particlesOn, () -> RlxConfig.particlesOn = !RlxConfig.particlesOn, null, false,
 				() -> this.minecraft.setScreen(new ParticlePickerScreen(this)));
@@ -155,6 +160,7 @@ public class RlxMenuScreen extends Screen {
 				l.add(itemScale());
 				l.add(itemCounter());
 				l.add(particles());
+				l.add(clips());
 			}
 			case 1 -> {
 				l.add(module(RlxModule.CPS));
@@ -168,6 +174,7 @@ public class RlxMenuScreen extends Screen {
 				l.add(feature(RlxFeature.FREELOOK));
 				l.add(dropProtection());
 				l.add(particles());
+				l.add(clips());
 			}
 			case 2 -> {
 				l.add(feature(RlxFeature.FULLBRIGHT));
@@ -581,6 +588,20 @@ public class RlxMenuScreen extends Screen {
 				graphics.pose().scale(1.5f, 1.5f);
 				graphics.drawString(this.font, "5", 0, 0, WHITE, false);
 				graphics.pose().popMatrix();
+			} else if (c.title().equals(Lang.t("Clips"))) {
+				graphics.fill(mid - 12, cy + 6, mid + 12, cy + 28, 0xFF0A0A18);
+				int[][] corners = {{-10, -9}, {6, -9}, {-10, 7}, {6, 7}};
+				for (int[] k : corners) {
+					int ax = mid + k[0];
+					int ay = cy + 17 + k[1];
+					graphics.fill(ax, ay, ax + 4, ay + 1, WHITE);
+					graphics.fill(ax + (k[0] < 0 ? 0 : 3), ay, ax + (k[0] < 0 ? 1 : 4), ay + 4, WHITE);
+				}
+				for (int dy = -5; dy <= 5; dy++) {
+					int half = (int) Math.round(Math.sqrt(30 - dy * dy));
+					graphics.fill(mid - half, cy + 17 + dy, mid + half + 1, cy + 18 + dy, 0xFFFF3B3B);
+				}
+				graphics.fill(mid - 2, cy + 14, mid, cy + 16, 0xFFFFB0B0);
 			} else if (c.title().equals(Lang.t("Particles"))) {
 				graphics.fill(mid - 12, cy + 6, mid + 12, cy + 28, 0xFF0A0A18);
 				int px0 = mid - 2;

@@ -624,3 +624,18 @@ body.xmas .brand { color: #fff; }
 .fly-add { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 6px; padding: 10px 8px; background: transparent; border: none; border-top: 1px solid var(--line); border-radius: 0 0 9px 9px; color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; text-align: left; }
 .fly-add:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .fly-add .plus { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--muted); color: var(--muted); display: grid; place-items: center; font-size: 15px; line-height: 1; }
+
+/* ---------- Clips ---------- */
+.clip { gap: 14px; }
+.clip-thumb {
+	width: 160px;
+	height: 90px;
+	border-radius: 8px;
+	background: var(--panel-2);
+	object-fit: cover;
+	flex-shrink: 0;
+}
+.clip-state { font-size: 12px; margin-top: 4px; color: var(--accent-2); }
+.clip-state.error { color: var(--danger); }
+.clip-state.recording { color: var(--danger); }
+.clip-actions { display: flex; gap: 8px; flex-shrink: 0; }

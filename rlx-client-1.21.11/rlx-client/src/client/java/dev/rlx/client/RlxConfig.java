@@ -56,6 +56,7 @@ public final class RlxConfig {
 	public static boolean counterOn = false;
 	public static boolean counterAlways = false;
 	public static boolean particlesOn = false;
+	public static boolean clipsOn = true;
 	public static final java.util.Set<String> hiddenParticles = new java.util.HashSet<>();
 	public static final java.util.Set<String> countItems = new java.util.LinkedHashSet<>(java.util.List.of("minecraft:totem_of_undying", "minecraft:end_crystal"));
 	public static final java.util.Set<String> dropHotbar = new java.util.HashSet<>();
@@ -127,6 +128,7 @@ public final class RlxConfig {
 		boolean counterOn = false;
 		boolean counterAlways = false;
 		boolean particlesOn = false;
+		boolean clipsOn = true;
 		java.util.List<String> hiddenParticles = new java.util.ArrayList<>();
 		java.util.List<String> countItems = null;
 		java.util.List<String> dropHotbar = new java.util.ArrayList<>();
@@ -190,6 +192,7 @@ public final class RlxConfig {
 			counterOn = d.counterOn;
 			counterAlways = d.counterAlways;
 			particlesOn = d.particlesOn;
+			clipsOn = d.clipsOn;
 			hiddenParticles.clear();
 			if (d.hiddenParticles != null) {
 				hiddenParticles.addAll(d.hiddenParticles);
@@ -279,6 +282,7 @@ public final class RlxConfig {
 		d.counterOn = counterOn;
 		d.counterAlways = counterAlways;
 		d.particlesOn = particlesOn;
+		d.clipsOn = clipsOn;
 		d.hiddenParticles = new java.util.ArrayList<>(hiddenParticles);
 		d.countItems = new java.util.ArrayList<>(countItems);
 		d.dropHotbar = new java.util.ArrayList<>(dropHotbar);

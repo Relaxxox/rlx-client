@@ -1,6 +1,6 @@
 {
 	"name": "rlx-launcher",
-	"version": "0.10.0",
+	"version": "0.11.0",
 	"description": "RLX Launcher - cleaner Minecraft-Launcher fuer den RLX Client",
 	"author": "RLX",
 	"license": "MIT",
@@ -10,6 +10,7 @@
 		"dist": "electron-builder --win portable --publish never"
 	},
 	"dependencies": {
+		"ffmpeg-static": "^5.2.0",
 		"minecraft-launcher-core": "3.18.2",
 		"msmc": "^5.0.0"
 	},
@@ -31,6 +32,9 @@
 			"package.json",
 			"icon.png",
 			"logo.png"
+		],
+		"asarUnpack": [
+			"node_modules/ffmpeg-static/**"
 		],
 		"extraResources": [
 			{

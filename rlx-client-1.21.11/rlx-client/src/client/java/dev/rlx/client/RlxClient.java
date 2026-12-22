@@ -29,6 +29,11 @@ public class RlxClient implements ClientModInitializer {
 	}
 
 	private static KeyMapping openMenuKey;
+	private static KeyMapping clipKey;
+
+	public static KeyMapping clipKey() {
+		return clipKey;
+	}
 
 	public static KeyMapping menuKey() {
 		return openMenuKey;
@@ -51,6 +56,13 @@ public class RlxClient implements ClientModInitializer {
 				category
 		));
 
+		clipKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+				"key.rlxclient.clips",
+				InputConstants.Type.KEYSYM,
+				InputConstants.KEY_F8,
+				category
+		));
+
 		RlxFeature.register(category);
 		RlxHud.register();
 		PauseMenuHook.register();
@@ -67,11 +79,15 @@ public class RlxClient implements ClientModInitializer {
 		});
 
 		ClientLifecycleEvents.CLIENT_STOPPING.register(RlxFeature::restore);
+		ClientLifecycleEvents.CLIENT_STOPPING.register(dev.rlx.client.hud.Clips::onStopping);
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			RlxFeature.tick(client);
 			dev.rlx.client.hud.HitTint.tick(client);
 			dev.rlx.client.hud.ParticleFilter.tick(client);
+			while (clipKey.consumeClick()) {
+				dev.rlx.client.hud.Clips.toggle(client);
+			}
 			while (openMenuKey.consumeClick()) {
 				client.setScreen(new HudEditorScreen(client.screen));
 			}

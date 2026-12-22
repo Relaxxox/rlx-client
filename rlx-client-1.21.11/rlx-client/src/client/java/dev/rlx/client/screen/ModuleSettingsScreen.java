@@ -149,6 +149,14 @@ public class ModuleSettingsScreen extends Screen {
 		return s;
 	}
 
+	public static ModuleSettingsScreen forClips(Screen parent) {
+		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, Lang.t("Clips"));
+		s.key(Lang.t("Clip key"), dev.rlx.client.RlxClient.clipKey());
+		s.note(Lang.t("Press once to start a clip, press again to stop it."));
+		s.note(Lang.t("Find your clips in the launcher under Clips. No sound."));
+		return s;
+	}
+
 	public static ModuleSettingsScreen forCounter(Screen parent) {
 		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, Lang.t("Item Counter"));
 		s.toggle(Lang.t("Always show (not only in inventory)"), () -> RlxConfig.counterAlways, () -> {

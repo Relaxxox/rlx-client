@@ -3,6 +3,17 @@
 (function () {
 	const MAP = {
 		"🎄 Weihnachten": "🎄 Christmas",
+		"Ordner öffnen": "Open folder",
+		"Abspielen": "Play",
+		"Löschen": "Delete",
+		"Erneut versuchen": "Try again",
+		"Wird aufgenommen …": "Recording …",
+		"Wartet …": "Waiting …",
+		"Wird umgewandelt …": "Converting …",
+		"Fertig": "Done",
+		"Diesen Clip löschen?": "Delete this clip?",
+		"Das Videoprogramm fehlt. Die Bilder liegen im Clip-Ordner.": "The video tool is missing. The frames are in the clip folder.",
+		"Noch keine Clips. Starte im Spiel mit deiner Clip-Taste eine Aufnahme und drücke sie zum Beenden noch einmal.": "No clips yet. Start a recording in the game with your clip key and press it again to stop.",
 		"Abmelden": "Sign out",
 		"Account hinzufügen": "Add account",
 		"Account wechseln": "Switch account",

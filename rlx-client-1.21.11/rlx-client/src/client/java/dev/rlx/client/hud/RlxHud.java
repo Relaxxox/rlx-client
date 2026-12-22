@@ -23,6 +23,13 @@ public final class RlxHud {
 	}
 
 	private static void render(GuiGraphics graphics, DeltaTracker tickCounter) {
+		renderInner(graphics, tickCounter);
+		Minecraft mc = Minecraft.getInstance();
+		Clips.frame(mc);
+		Clips.drawIndicator(graphics, mc);
+	}
+
+	private static void renderInner(GuiGraphics graphics, DeltaTracker tickCounter) {
 		Minecraft client = Minecraft.getInstance();
 		dev.rlx.client.RlxFeature.zoomFrame(client);
 		if (client.screen == null) {

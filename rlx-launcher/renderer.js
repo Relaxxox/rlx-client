@@ -488,6 +488,7 @@ function showView(name) {
 	}
 	if (name === "mods" && lastResults.length === 0) runSearch();
 	if (name === "skin") skinOpen();
+	if (name === "clips") clipsOpen();
 }
 
 for (const btn of document.querySelectorAll("[data-view]")) {
@@ -1268,3 +1269,101 @@ $("skin-reset").addEventListener("click", () => {
 		bumpAccountImages();
 	});
 });
+
+// ---------- Clips ----------
+
+let clipsTimer = null;
+let clipsSig = "";
+
+function clipTime(s) {
+	const m = Math.floor(s / 60);
+	return m + ":" + String(Math.round(s % 60)).padStart(2, "0");
+}
+
+function clipSize(b) {
+	return b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
+}
+
+async function clipsRefresh(force) {
+	let list = [];
+	try { list = await window.rlx.clipsList(); } catch { return; }
+	const sig = list.map((c) => [c.id, c.state, c.size, c.error].join(":")).join("|");
+	if (!force && sig === clipsSig) return;
+	clipsSig = sig;
+	const box = $("clip-list");
+	box.innerHTML = "";
+	$("clip-empty").hidden = list.length > 0;
+	const labels = { recording: "Wird aufgenommen …", queued: "Wartet …", encoding: "Wird umgewandelt …", error: "Fehler", ready: "Fertig" };
+	for (const c of list) {
+		const row = document.createElement("div");
+		row.className = "item card clip";
+		const thumb = document.createElement(c.thumb ? "img" : "div");
+		thumb.className = "clip-thumb";
+		if (c.thumb) thumb.src = c.thumb;
+		const info = document.createElement("div");
+		info.className = "info";
+		const title = document.createElement("div");
+		title.className = "title";
+		title.textContent = new Date(c.created).toLocaleString();
+		const meta = document.createElement("div");
+		meta.className = "meta";
+		meta.textContent = clipTime(c.seconds) + (c.size ? " · " + clipSize(c.size) : "");
+		const state = document.createElement("div");
+		state.className = "clip-state " + c.state;
+		state.textContent = labels[c.state] || c.state;
+		info.append(title, meta, state);
+		if (c.state === "error") {
+			const err = document.createElement("div");
+			err.className = "desc";
+			err.textContent = c.error === "ffmpeg"
+				? "Das Videoprogramm fehlt. Die Bilder liegen im Clip-Ordner."
+				: c.error;
+			info.append(err);
+		}
+		const actions = document.createElement("div");
+		actions.className = "clip-actions";
+		if (c.state === "ready") {
+			const play = document.createElement("button");
+			play.className = "solid small";
+			play.textContent = "Abspielen";
+			play.addEventListener("click", () => window.rlx.clipsPlay(c.id));
+			actions.append(play);
+		}
+		if (c.state === "error") {
+			const retry = document.createElement("button");
+			retry.className = "ghost";
+			retry.textContent = "Erneut versuchen";
+			retry.addEventListener("click", async () => { await window.rlx.clipsRetry(c.id); clipsRefresh(true); });
+			actions.append(retry);
+		}
+		if (c.state !== "recording" && c.state !== "encoding") {
+			const del = document.createElement("button");
+			del.className = "ghost";
+			del.textContent = "Löschen";
+			del.addEventListener("click", async () => {
+				if (!confirm("Diesen Clip löschen?")) return;
+				await window.rlx.clipsDelete(c.id);
+				clipsRefresh(true);
+			});
+			actions.append(del);
+		}
+		row.append(thumb, info, actions);
+		box.append(row);
+	}
+}
+
+async function clipsOpen() {
+	await clipsRefresh(true);
+	if (clipsTimer) clearInterval(clipsTimer);
+	clipsTimer = setInterval(() => {
+		const view = $("view-clips");
+		if (!view || !view.classList.contains("active")) {
+			clearInterval(clipsTimer);
+			clipsTimer = null;
+			return;
+		}
+		clipsRefresh(false);
+	}, 3000);
+}
+
+$("clips-folder").addEventListener("click", () => window.rlx.clipsFolder());

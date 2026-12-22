@@ -1,9 +1,9 @@
-const { app, BrowserWindow, ipcMain, shell, screen, dialog, safeStorage } = require("electron");
+const { app, BrowserWindow, ipcMain, shell, screen, dialog, safeStorage, nativeImage } = require("electron");
 const os = require("os");
 const crypto = require("crypto");
 const path = require("path");
 const fs = require("fs");
-const { execFile } = require("child_process");
+const { execFile, spawn } = require("child_process");
 const { promisify } = require("util");
 const { Client } = require("minecraft-launcher-core");
 const DEFAULT_SKINS = require("./defaultskins.js");
@@ -847,6 +847,7 @@ async function play(profileId, ramGb) {
 			javaPath: java,
 			version: { number: profile.mcVersion, type: "release", custom: fabricId },
 			memory: { max: `${Math.round(ramGb * 1024)}M`, min: `${Math.min(1024, Math.round(ramGb * 1024))}M` },
+			customArgs: [`-Drlx.clips=${CLIPS_DIR}`],
 			overrides: {
 				gameDirectory: profileDir(profile.id),
 				detached: false,
@@ -1037,6 +1038,180 @@ handle("updates:apply", async (profileId, filename) => {
 	saveProfiles(data);
 	status("Bereit");
 	return data;
+});
+
+// ---------- Clips ----------
+
+const CLIPS_DIR = path.join(ROOT, "clips");
+const clipJobs = new Map(); // id -> { state: "queued" | "encoding" | "error", error }
+
+function ffmpegBin() {
+	try {
+		let p = require("ffmpeg-static");
+		if (!p) return null;
+		p = p.replace(/app\.asar(?!\.unpacked)/, "app.asar.unpacked");
+		return fs.existsSync(p) ? p : null;
+	} catch {
+		return null;
+	}
+}
+
+function clipFrames(dir) {
+	try {
+		return fs.readdirSync(dir).filter((n) => /^frame_\d+\.jpg$/.test(n)).sort();
+	} catch {
+		return [];
+	}
+}
+
+function runNextClip() {
+	for (const j of clipJobs.values()) if (j.state === "encoding") return;
+	for (const [id, j] of clipJobs) {
+		if (j.state === "queued") {
+			encodeClip(id);
+			return;
+		}
+	}
+}
+
+function enqueueClip(id) {
+	clipJobs.set(id, { state: "queued" });
+	runNextClip();
+}
+
+function encodeClip(id) {
+	const dir = path.join(CLIPS_DIR, id);
+	const bin = ffmpegBin();
+	if (!bin) {
+		clipJobs.set(id, { state: "error", error: "ffmpeg" });
+		runNextClip();
+		return;
+	}
+	const hasList = fs.existsSync(path.join(dir, "list.txt"));
+	const input = hasList ? ["-f", "concat", "-safe", "0", "-i", "list.txt"] : ["-framerate", "30", "-i", "frame_%06d.jpg"];
+	const args = ["-y", "-hide_banner", "-loglevel", "error", ...input,
+		"-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2,fps=30",
+		"-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "clip.tmp.mp4"];
+	clipJobs.set(id, { state: "encoding" });
+	let err = "";
+	let proc;
+	try {
+		proc = spawn(bin, args, { cwd: dir, windowsHide: true });
+	} catch (e) {
+		clipJobs.set(id, { state: "error", error: String(e && e.message || e) });
+		runNextClip();
+		return;
+	}
+	proc.stderr.on("data", (d) => { err = (err + d).slice(-500); });
+	proc.on("error", (e) => {
+		clipJobs.set(id, { state: "error", error: String(e && e.message || e) });
+		runNextClip();
+	});
+	proc.on("close", (code) => {
+		const tmp = path.join(dir, "clip.tmp.mp4");
+		if (code === 0 && fs.existsSync(tmp)) {
+			try {
+				const frames = clipFrames(dir);
+				if (frames.length) fs.copyFileSync(path.join(dir, frames[Math.floor(frames.length / 2)]), path.join(dir, "thumb.jpg"));
+				for (const f of frames) { try { fs.unlinkSync(path.join(dir, f)); } catch {} }
+				try { fs.unlinkSync(path.join(dir, "list.txt")); } catch {}
+				fs.renameSync(tmp, path.join(dir, "clip.mp4"));
+				clipJobs.delete(id);
+			} catch (e) {
+				clipJobs.set(id, { state: "error", error: String(e && e.message || e) });
+			}
+		} else {
+			try { fs.unlinkSync(tmp); } catch {}
+			clipJobs.set(id, { state: "error", error: err.trim() || `Code ${code}` });
+		}
+		runNextClip();
+	});
+}
+
+function clipId(id) {
+	const s = String(id || "");
+	return /^[\w\-]+$/.test(s) ? s : null;
+}
+
+ipcMain.handle("clips:list", () => {
+	fs.mkdirSync(CLIPS_DIR, { recursive: true });
+	const out = [];
+	for (const ent of fs.readdirSync(CLIPS_DIR, { withFileTypes: true })) {
+		if (!ent.isDirectory() || !clipId(ent.name)) continue;
+		const id = ent.name;
+		const dir = path.join(CLIPS_DIR, id);
+		let st;
+		try { st = fs.statSync(dir); } catch { continue; }
+		let meta = null;
+		try { meta = JSON.parse(fs.readFileSync(path.join(dir, "clip.json"), "utf8")); } catch {}
+		const mp4 = path.join(dir, "clip.mp4");
+		const hasMp4 = fs.existsSync(mp4);
+		const recording = fs.existsSync(path.join(dir, ".recording")) && Date.now() - st.mtimeMs < 60000;
+		const frames = clipFrames(dir);
+		let state;
+		let error = "";
+		if (hasMp4) {
+			state = "ready";
+		} else if (recording) {
+			state = "recording";
+		} else if (frames.length === 0) {
+			continue; // leer oder kaputt
+		} else {
+			if (!clipJobs.has(id)) enqueueClip(id);
+			const job = clipJobs.get(id);
+			state = job ? job.state : "queued";
+			error = job && job.error ? job.error : "";
+		}
+		let thumb = null;
+		try {
+			const tp = path.join(dir, "thumb.jpg");
+			const src = fs.existsSync(tp) ? tp : (frames.length ? path.join(dir, frames[Math.floor(frames.length / 2)]) : null);
+			if (src && state !== "recording") thumb = nativeImage.createFromPath(src).resize({ width: 320 }).toDataURL();
+		} catch {}
+		let size = null;
+		try { if (hasMp4) size = fs.statSync(mp4).size; } catch {}
+		out.push({
+			id,
+			created: (meta && meta.created) || st.birthtimeMs || st.mtimeMs,
+			seconds: meta && meta.seconds ? meta.seconds : frames.length / 30,
+			state,
+			error,
+			size,
+			thumb,
+		});
+	}
+	out.sort((a, b) => b.created - a.created);
+	return out;
+});
+
+ipcMain.handle("clips:play", (_e, id) => {
+	const cid = clipId(id);
+	if (!cid) return "";
+	const mp4 = path.join(CLIPS_DIR, cid, "clip.mp4");
+	return fs.existsSync(mp4) ? shell.openPath(mp4) : "";
+});
+
+ipcMain.handle("clips:delete", (_e, id) => {
+	const cid = clipId(id);
+	if (!cid) return false;
+	const job = clipJobs.get(cid);
+	if (job && job.state === "encoding") return false;
+	clipJobs.delete(cid);
+	try { fs.rmSync(path.join(CLIPS_DIR, cid), { recursive: true, force: true }); } catch { return false; }
+	return true;
+});
+
+ipcMain.handle("clips:retry", (_e, id) => {
+	const cid = clipId(id);
+	if (!cid) return false;
+	clipJobs.delete(cid);
+	enqueueClip(cid);
+	return true;
+});
+
+ipcMain.handle("clips:folder", () => {
+	fs.mkdirSync(CLIPS_DIR, { recursive: true });
+	return shell.openPath(CLIPS_DIR);
 });
 
 // ---------- Skin Changer ----------
