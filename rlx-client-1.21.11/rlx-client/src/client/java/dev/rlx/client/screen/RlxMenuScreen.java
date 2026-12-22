@@ -51,6 +51,7 @@ public class RlxMenuScreen extends Screen {
 	private final Screen parent;
 	private boolean prevLeft = true;
 	private String query = "";
+	private boolean searchFocus = false;
 	private boolean prevRight = true;
 
 	/** Karte: Schalter (on != null), Aktion/Info (on == null), soon = noch nicht verfuegbar. */
@@ -107,6 +108,16 @@ public class RlxMenuScreen extends Screen {
 				() -> this.minecraft.setScreen(new ItemPickerScreen(this, ItemPickerScreen.Mode.SCALE)));
 	}
 
+	private Card itemCounter() {
+		return new Card(Lang.t("Item Counter"), Lang.t("Right click: items"), () -> RlxConfig.counterOn, () -> RlxConfig.counterOn = !RlxConfig.counterOn, null, false,
+				() -> this.minecraft.setScreen(ModuleSettingsScreen.forCounter(this)));
+	}
+
+	private Card particles() {
+		return new Card(Lang.t("Particles"), Lang.t("Right click: particles"), () -> RlxConfig.particlesOn, () -> RlxConfig.particlesOn = !RlxConfig.particlesOn, null, false,
+				() -> this.minecraft.setScreen(new ParticlePickerScreen(this)));
+	}
+
 	private Card hitColor() {
 		return new Card(Lang.t("Hit Color"), Lang.t("Tint on hit"), () -> RlxConfig.hitFlash, () -> RlxConfig.hitFlash = !RlxConfig.hitFlash, null, false,
 				() -> this.minecraft.setScreen(ModuleSettingsScreen.forHitColor(this)));
@@ -142,6 +153,8 @@ public class RlxMenuScreen extends Screen {
 				l.add(feature(RlxFeature.FREELOOK));
 				l.add(dropProtection());
 				l.add(itemScale());
+				l.add(itemCounter());
+				l.add(particles());
 			}
 			case 1 -> {
 				l.add(module(RlxModule.CPS));
@@ -154,11 +167,13 @@ public class RlxMenuScreen extends Screen {
 				l.add(info(Lang.t("Hitboxes"), "Vanilla: F3 + B"));
 				l.add(feature(RlxFeature.FREELOOK));
 				l.add(dropProtection());
+				l.add(particles());
 			}
 			case 2 -> {
 				l.add(feature(RlxFeature.FULLBRIGHT));
 				l.add(brightness());
 				l.add(crosshair());
+				l.add(particles());
 				l.add(info(Lang.t("Hitboxes"), "Vanilla: F3 + B"));
 			}
 			case 3 -> {
@@ -447,7 +462,6 @@ public class RlxMenuScreen extends Screen {
 		int h = this.height;
 
 		Theme.designTint(graphics, 0, 0, w, h, 0.35f);
-		Theme.designOverlay(graphics, 0, 0, w, h);
 		Theme.xmasOverlay(graphics, 0, 0, w, h);
 
 		List<Card> cards = new ArrayList<>();
@@ -517,13 +531,17 @@ public class RlxMenuScreen extends Screen {
 
 		// Suche
 		int sy = 40;
-		graphics.fill(pad, sy, pw - pad, sy + 18, Theme.card());
-		graphics.fill(pad, sy + 17, pw - pad, sy + 18, query.isEmpty() ? 0xFF4A4A78 : Theme.accent());
-		if (query.isEmpty()) {
+		boolean hoverSearch = inside(mx, my, pad, sy, pw - 2 * pad, 18);
+		if (clickL) {
+			searchFocus = hoverSearch;
+		}
+		graphics.fill(pad, sy, pw - pad, sy + 18, hoverSearch && !searchFocus ? Theme.cardHover() : Theme.card());
+		graphics.fill(pad, sy + 17, pw - pad, sy + 18, searchFocus || !query.isEmpty() ? Theme.accent() : 0xFF4A4A78);
+		boolean blink = (System.currentTimeMillis() / 500) % 2 == 0;
+		if (query.isEmpty() && !searchFocus) {
 			centered(graphics, Lang.t("Search modules ..."), pw / 2, sy + 5, Theme.muted());
 		} else {
-			boolean blink = (System.currentTimeMillis() / 500) % 2 == 0;
-			centered(graphics, query + (blink ? "_" : ""), pw / 2, sy + 5, WHITE);
+			centered(graphics, query + (searchFocus && blink ? "_" : ""), pw / 2, sy + 5, WHITE);
 		}
 
 		// Karten
@@ -555,6 +573,27 @@ public class RlxMenuScreen extends Screen {
 				graphics.fill(mid - 14, cy + 9, mid + 14, cy + 25, 0xFF0A0A18);
 				graphics.fillGradient(mid - 13, cy + 10, mid + 13, cy + 24, Theme.accent(), Theme.second());
 				centered(graphics, tag, mid, cy + 13, WHITE);
+			} else if (c.title().equals(Lang.t("Item Counter"))) {
+				graphics.fill(mid - 10, cy + 7, mid + 10, cy + 27, 0xFF0A0A18);
+				graphics.fillGradient(mid - 9, cy + 8, mid + 9, cy + 26, Theme.accent(), Theme.second());
+				graphics.pose().pushMatrix();
+				graphics.pose().translate(mid - 3, cy + 12);
+				graphics.pose().scale(1.5f, 1.5f);
+				graphics.drawString(this.font, "5", 0, 0, WHITE, false);
+				graphics.pose().popMatrix();
+			} else if (c.title().equals(Lang.t("Particles"))) {
+				graphics.fill(mid - 12, cy + 6, mid + 12, cy + 28, 0xFF0A0A18);
+				int px0 = mid - 2;
+				int py0 = cy + 15;
+				graphics.fill(px0 - 4, py0, px0 + 5, py0 + 1, Theme.accent());
+				graphics.fill(px0, py0 - 4, px0 + 1, py0 + 5, Theme.accent());
+				graphics.fill(px0 - 1, py0 - 1, px0 + 2, py0 + 2, WHITE);
+				graphics.fill(mid - 10, cy + 9, mid - 8, cy + 11, Theme.second());
+				graphics.fill(mid + 6, cy + 10, mid + 9, cy + 13, WHITE);
+				graphics.fill(mid + 7, cy + 21, mid + 9, cy + 23, Theme.accent());
+				graphics.fill(mid - 9, cy + 22, mid - 6, cy + 25, Theme.second());
+				graphics.fill(mid + 1, cy + 24, mid + 2, cy + 25, WHITE);
+				graphics.fill(mid - 5, cy + 9, mid - 4, cy + 10, WHITE);
 			} else if (c.title().equals(Lang.t("Keystrokes"))) {
 				String[] keys = {"W", "A", "S", "D"};
 				int[][] pos = {{9, 0}, {0, 12}, {9, 12}, {18, 12}};
@@ -645,14 +684,25 @@ public class RlxMenuScreen extends Screen {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		int key = event.key();
+		if (!searchFocus) {
+			return super.keyPressed(event);
+		}
+		if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+			searchFocus = false;
+			return true;
+		}
 		if (key == GLFW.GLFW_KEY_BACKSPACE) {
 			if (!query.isEmpty()) {
 				query = query.substring(0, query.length() - 1);
 			}
 			return true;
 		}
-		if (key == GLFW.GLFW_KEY_ESCAPE && !query.isEmpty()) {
-			query = "";
+		if (key == GLFW.GLFW_KEY_ESCAPE) {
+			if (!query.isEmpty()) {
+				query = "";
+			} else {
+				searchFocus = false;
+			}
 			return true;
 		}
 		if (query.length() < 24) {

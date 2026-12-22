@@ -4,6 +4,7 @@ import dev.rlx.client.DropProtection;
 import dev.rlx.client.Lang;
 import dev.rlx.client.RlxConfig;
 import dev.rlx.client.Theme;
+import dev.rlx.client.hud.Keys;
 import dev.rlx.client.hud.Mouse;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -20,7 +21,7 @@ import org.lwjgl.glfw.GLFW;
 
 /** Raster mit allen Items des Spiels (Suche + Seiten). Klick auf ein Item oeffnet seine Einstellungen. */
 public class ItemPickerScreen extends Screen {
-	public enum Mode { DROP, SCALE }
+	public enum Mode { DROP, SCALE, COUNT }
 
 	private static final int WHITE = 0xFFFFFFFF;
 	private static final int PW = 520;
@@ -31,10 +32,12 @@ public class ItemPickerScreen extends Screen {
 	private static final int GRID_Y = 60;
 	private static final int PH = GRID_Y + ROWS * CELL + 42;
 	private static List<Item> all;
+	private static java.util.Map<Item, String> names;
 
 	private final Screen parent;
 	private final Mode mode;
 	private String query = "";
+	private boolean searchFocus = false;
 	private String lastQuery = null;
 	private List<Item> shown = new ArrayList<>();
 	private int page = 0;
@@ -45,6 +48,7 @@ public class ItemPickerScreen extends Screen {
 		super(Component.literal("Items"));
 		this.parent = parent;
 		this.mode = mode;
+		Keys.reset();
 	}
 
 	private static List<Item> allItems() {
@@ -55,6 +59,26 @@ public class ItemPickerScreen extends Screen {
 					.toList();
 		}
 		return all;
+	}
+
+	/** Kleingeschriebene Namen einmal berechnen; ein kaputter Name darf die Suche nicht stoppen. */
+	private static String searchText(Item item) {
+		if (names == null) {
+			names = new java.util.HashMap<>();
+		}
+		String cached = names.get(item);
+		if (cached == null) {
+			String id = BuiltInRegistries.ITEM.getKey(item).getPath();
+			String name = "";
+			try {
+				name = new ItemStack(item).getHoverName().getString().toLowerCase();
+			} catch (Throwable t) {
+				// Name nicht lesbar: nur ueber die ID suchen
+			}
+			cached = id + "|" + name;
+			names.put(item, cached);
+		}
+		return cached;
 	}
 
 	private void refilter() {
@@ -71,9 +95,9 @@ public class ItemPickerScreen extends Screen {
 				shown.add(item);
 				continue;
 			}
-			String id = BuiltInRegistries.ITEM.getKey(item).getPath();
-			String name = new ItemStack(item).getHoverName().getString().toLowerCase();
-			if (id.contains(qid) || name.contains(q)) {
+			String text = searchText(item);
+			int bar = text.indexOf('|');
+			if (text.substring(0, bar).contains(qid) || text.substring(bar + 1).contains(q)) {
 				shown.add(item);
 			}
 		}
@@ -106,9 +130,23 @@ public class ItemPickerScreen extends Screen {
 		prevLeft = left;
 		prevRight = right;
 
+		String typed = Keys.poll();
+		if (!searchFocus) {
+			typed = "";
+		}
+		for (char c : typed.toCharArray()) {
+			if (c == '\b') {
+				if (!query.isEmpty()) {
+					query = query.substring(0, query.length() - 1);
+				}
+			} else if (query.length() < 24 && (c != ' ' || !query.isEmpty())) {
+				query += c;
+			}
+		}
+
 		int w = this.width;
 		int h = this.height;
-		Theme.designOverlay(g, 0, 0, w, h);
+		Theme.designTint(g, 0, 0, w, h, 0.35f);
 		refilter();
 
 		int perPage = COLS * ROWS;
@@ -130,6 +168,7 @@ public class ItemPickerScreen extends Screen {
 
 		g.fillGradient(0, 0, PW, PH, Theme.bgTop(), Theme.bgBottom());
 		Theme.designTint(g, 0, 0, PW, PH);
+		Theme.designOverlay(g, 0, 0, PW, PH);
 		g.fill(0, 0, PW, 1, Theme.line());
 		g.fill(0, PH - 1, PW, PH, Theme.line());
 		g.fill(0, 0, 1, PH, Theme.line());
@@ -139,9 +178,9 @@ public class ItemPickerScreen extends Screen {
 			g.fill(PW * i / segs, 0, PW * (i + 1) / segs, 2, Theme.mix(Theme.accent(), Theme.second(), i / (float) (segs - 1)) | 0xFF000000);
 		}
 
-		String title = mode == Mode.DROP ? Lang.t("Drop Protection") : Lang.t("Item Scale");
+		String title = mode == Mode.DROP ? Lang.t("Drop Protection") : mode == Mode.COUNT ? Lang.t("Item Counter") : Lang.t("Item Scale");
 		g.drawString(this.font, title, PAD, 10, Theme.accent(), false);
-		g.drawString(this.font, Lang.t("Click an item to set it up"), PAD, 22, Theme.muted(), false);
+		g.drawString(this.font, Lang.t(mode == Mode.COUNT ? "Click an item to add or remove it" : "Click an item to set it up"), PAD, 22, Theme.muted(), false);
 
 		int dx = PW - PAD - 58;
 		boolean dh = inside(mx, my, dx, 8, 58, 16);
@@ -151,13 +190,17 @@ public class ItemPickerScreen extends Screen {
 		}
 
 		// Suche
-		g.fill(PAD, 36, PW - PAD, 54, Theme.card());
-		g.fill(PAD, 53, PW - PAD, 54, query.isEmpty() ? 0xFF4A4A78 : Theme.accent());
-		if (query.isEmpty()) {
+		boolean hoverSearch = inside(mx, my, PAD, 36, PW - 2 * PAD, 18);
+		if (cl) {
+			searchFocus = hoverSearch;
+		}
+		g.fill(PAD, 36, PW - PAD, 54, hoverSearch && !searchFocus ? Theme.cardHover() : Theme.card());
+		g.fill(PAD, 53, PW - PAD, 54, searchFocus || !query.isEmpty() ? Theme.accent() : 0xFF4A4A78);
+		boolean blink = (System.currentTimeMillis() / 500) % 2 == 0;
+		if (query.isEmpty() && !searchFocus) {
 			centered(g, Lang.t("Search items ..."), PW / 2, 41, Theme.muted());
 		} else {
-			boolean blink = (System.currentTimeMillis() / 500) % 2 == 0;
-			centered(g, query + (blink ? "_" : ""), PW / 2, 41, WHITE);
+			centered(g, query + (searchFocus && blink ? "_" : ""), PW / 2, 41, WHITE);
 		}
 
 		// Raster
@@ -177,6 +220,10 @@ public class ItemPickerScreen extends Screen {
 				if (RlxConfig.dropInv.contains(id)) {
 					g.fill(x + CELL - 8, y + CELL - 8, x + CELL - 3, y + CELL - 3, Theme.second());
 				}
+			} else if (mode == Mode.COUNT) {
+				if (RlxConfig.countItems.contains(id)) {
+					g.fill(x + 1, y + 1, x + 6, y + 6, Theme.accent());
+				}
 			} else {
 				int level = RlxConfig.itemScale.getOrDefault(id, 1);
 				if (level > 1) {
@@ -187,9 +234,18 @@ public class ItemPickerScreen extends Screen {
 				hovered = item;
 				if (cl || cr) {
 					final Item chosen = item;
-					pending = () -> this.minecraft.setScreen(mode == Mode.DROP
-							? ModuleSettingsScreen.forDropItem(this, chosen)
-							: ModuleSettingsScreen.forScaleItem(this, chosen));
+					if (mode == Mode.COUNT) {
+						pending = () -> {
+							if (!RlxConfig.countItems.remove(id)) {
+								RlxConfig.countItems.add(id);
+							}
+							RlxConfig.save();
+						};
+					} else {
+						pending = () -> this.minecraft.setScreen(mode == Mode.DROP
+								? ModuleSettingsScreen.forDropItem(this, chosen)
+								: ModuleSettingsScreen.forScaleItem(this, chosen));
+					}
 				}
 			}
 		}
@@ -200,7 +256,12 @@ public class ItemPickerScreen extends Screen {
 		// Fusszeile: Name des Items unter der Maus + Seiten
 		int fy = PH - 28;
 		if (hovered != null) {
-			String name = new ItemStack(hovered).getHoverName().getString();
+			String name;
+			try {
+				name = new ItemStack(hovered).getHoverName().getString();
+			} catch (Throwable t) {
+				name = BuiltInRegistries.ITEM.getKey(hovered).toString();
+			}
 			g.drawString(this.font, name, PAD, fy + 5, WHITE, false);
 		} else {
 			g.drawString(this.font, shown.size() + " Items", PAD, fy + 5, Theme.muted(), false);
@@ -237,30 +298,13 @@ public class ItemPickerScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
-		int key = event.key();
-		if (key == GLFW.GLFW_KEY_BACKSPACE) {
+		if (event.key() == GLFW.GLFW_KEY_ESCAPE && searchFocus) {
 			if (!query.isEmpty()) {
-				query = query.substring(0, query.length() - 1);
+				query = "";
+			} else {
+				searchFocus = false;
 			}
 			return true;
-		}
-		if (key == GLFW.GLFW_KEY_ESCAPE && !query.isEmpty()) {
-			query = "";
-			return true;
-		}
-		if (query.length() < 24) {
-			if (key >= GLFW.GLFW_KEY_A && key <= GLFW.GLFW_KEY_Z) {
-				query += (char) (key + 32);
-				return true;
-			}
-			if (key >= GLFW.GLFW_KEY_0 && key <= GLFW.GLFW_KEY_9) {
-				query += (char) key;
-				return true;
-			}
-			if (key == GLFW.GLFW_KEY_SPACE && !query.isEmpty()) {
-				query += " ";
-				return true;
-			}
 		}
 		return super.keyPressed(event);
 	}

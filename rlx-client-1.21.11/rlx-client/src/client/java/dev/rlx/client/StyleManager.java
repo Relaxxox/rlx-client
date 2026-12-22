@@ -12,15 +12,35 @@ import net.minecraft.server.packs.repository.PackRepository;
 
 /** RLX Styles: farbige Item-/Block-Texturen als eingebaute Resource-Packs, die per Klick aktiviert werden. */
 public final class StyleManager {
-	public static final String[] CATS = {"elytra", "crystal", "gap", "pearl", "anchor", "glowstone", "obsidian", "armor", "totem", "glint"};
-	public static final String[] CAT_NAMES = {"Elytra", "Crystal", "Gap", "Pearl", "Anchor", "Glowstone", "Obsidian", "Armor", "Totem", "Glint"};
+	public static final String[] CATS = {"obsidian", "crystal", "anchor", "glowstone", "elytra", "gap", "cobweb", "pearl", "totem", "armor", "trident", "windcharge", "stone", "glint"};
+	public static final String[] CAT_NAMES = {"Obsidian", "Crystals", "Respawn Anchor", "Glowstone", "Elytra", "Golden Apples", "Cobwebs", "Pearls", "Totems", "Armor", "Tridents", "Wind Charges", "Stone", "Glint"};
 	private static final String[] COLORS = {"red", "orange", "green", "cyan", "blue", "purple", "pink", "dark", "light"};
+
+	/** Grosse Farbliste fuer Cobweb, Armor und Gap (Reihenfolge wie im Styles-Menue). */
+	private static final String[] BIG = {"cobalt", "scarlet", "mint", "amber", "iris", "lime", "candy", "frost", "pearl", "carbon", "honey",
+			"plum", "aurora", "sunset", "galaxy", "sakura", "storm", "magma", "prism", "circuit", "glacier", "eclipse", "tide", "monarch",
+			"special1k", "purplev3", "grey", "blueprivate", "pinkpack", "iceblue", "ruby", "jade", "sunlight", "orchid", "coral"};
 
 	/** Alle Styles einer Kategorie ("default" zuerst). */
 	public static String[] styles(String cat) {
 		List<String> l = new ArrayList<>();
 		l.add("default");
 		switch (cat) {
+			case "stone" -> {
+				l.add("mxgga");
+				return l.toArray(new String[0]);
+			}
+			case "cobweb", "armor", "gap", "trident", "windcharge" -> {
+				if (!cat.equals("armor") && !cat.equals("gap")) {
+					l.add("mxgga");
+				}
+				for (String s : BIG) {
+					if (!(cat.equals("armor") && s.equals("galaxy"))) {
+						l.add(s);
+					}
+				}
+				return l.toArray(new String[0]);
+			}
 			case "crystal", "anchor", "glowstone" -> l.add("a7mz");
 			case "pearl", "glint" -> {
 				l.add("a7mz");
@@ -46,6 +66,11 @@ public final class StyleManager {
 			case "a7mz" -> "A7MZ";
 			case "nyki0r" -> "nyki0r";
 			case "santa" -> "Santa Hat";
+			case "special1k" -> "1k Special";
+			case "purplev3" -> "Purple v3";
+			case "blueprivate" -> "Blue Private";
+			case "pinkpack" -> "Pink Pack";
+			case "iceblue" -> "Ice blue";
 			default -> Character.toUpperCase(id.charAt(0)) + id.substring(1);
 		};
 	}
@@ -57,10 +82,47 @@ public final class StyleManager {
 		return "rlxstyle_" + cat + "_" + style;
 	}
 
+	/** Schalter unten in der Seitenleiste: id, Anzeigename. */
+	public static final String[][] OPTIONS = {{"lowfire", "Low Fire"}, {"smalltotem", "Small Totem"}};
+
+	public static boolean optionOn(String opt) {
+		PackRepository repo = Minecraft.getInstance().getResourcePackRepository();
+		for (String id : repo.getSelectedIds()) {
+			if (id.contains(key("opt", opt))) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	public static void setOption(String opt, boolean on) {
+		Minecraft mc = Minecraft.getInstance();
+		PackRepository repo = mc.getResourcePackRepository();
+		List<String> sel = new ArrayList<>(repo.getSelectedIds());
+		sel.removeIf(id -> id.contains(key("opt", opt)));
+		if (on) {
+			for (String id : repo.getAvailableIds()) {
+				if (id.contains(key("opt", opt)) && !sel.contains(id)) {
+					sel.add(id);
+				}
+			}
+		}
+		repo.setSelected(sel);
+		mc.options.updateResourcePacks(repo);
+	}
+
 	public static void register() {
 		ModContainer mod = FabricLoader.getInstance().getModContainer(RlxClient.MOD_ID).orElse(null);
 		if (mod == null) {
 			return;
+		}
+		for (String[] opt : OPTIONS) {
+			try {
+				ResourceLoader.registerBuiltinPack(RlxClient.id(key("opt", opt[0])), mod,
+						Component.literal("RLX " + opt[1]), PackActivationType.NORMAL);
+			} catch (Throwable t) {
+				RlxClient.LOGGER.warn("Option-Pack konnte nicht registriert werden: {}", opt[0], t);
+			}
 		}
 		for (int c = 0; c < CATS.length; c++) {
 			String[] list = styles(CATS[c]);

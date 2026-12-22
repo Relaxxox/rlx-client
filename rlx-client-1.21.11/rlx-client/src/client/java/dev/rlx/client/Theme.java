@@ -233,14 +233,21 @@ public final class Theme {
 			return;
 		}
 		if (mode == 1) {
-			int[] cols = {0xFFFFF2F7, 0xFFFFC9DE, 0xFFFFE3EE, 0xFFFF9EC4};
-			for (int i = 0; i < 55; i++) {
-				float sp = 0.016f + (hash(i, 7) % 6) * 0.005f;
-				float fy = ((t * sp + hash(i, 8) % (h + 30)) % (h + 20)) - 10;
-				float fx = (hash(i, 9) % w) + (float) Math.sin(t / 1200.0 + i) * 16 + t * 0.004f * (1 + i % 3);
+			int[] cols = {0xFFFFF2F7, 0xFFFFC9DE, 0xFFFFE3EE, 0xFFFF9EC4, 0xFFFFFFFF};
+			double sec = t / 1000.0;
+			int span = h + 40;
+			for (int i = 0; i < 150; i++) {
+				double speed = 14 + hash(i, 7) % 30;
+				double fy = ((sec * speed + hash(i, 8) % span) % span) - 20;
+				double sway = Math.sin(sec * (0.5 + (hash(i, 10) % 8) / 10.0) + hash(i, 11) % 63 / 10.0) * (6 + hash(i, 12) % 14);
+				double fx = hash(i, 9) % Math.max(1, w) + sway + sec * (3 + hash(i, 13) % 7);
 				int px = x + (int) (((fx % w) + w) % w);
 				int py = y + (int) fy;
-				petal(g, px, py, (int) (i + t / 420), i % 3 == 0 ? 1 : 2, cols[i % cols.length]);
+				if (px < x + 2 || px > x + w - 10 || py < y + 1 || py > y + h - 8) {
+					continue;
+				}
+				int u = hash(i, 14) % 5 == 0 ? 2 : 1;
+				petal(g, px, py, (int) (sec * (1.5 + hash(i, 15) % 3) + i), u, cols[i % cols.length]);
 			}
 			return;
 		}

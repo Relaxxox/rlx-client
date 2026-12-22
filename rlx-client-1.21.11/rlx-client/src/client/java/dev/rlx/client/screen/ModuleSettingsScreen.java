@@ -149,6 +149,17 @@ public class ModuleSettingsScreen extends Screen {
 		return s;
 	}
 
+	public static ModuleSettingsScreen forCounter(Screen parent) {
+		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, Lang.t("Item Counter"));
+		s.toggle(Lang.t("Always show (not only in inventory)"), () -> RlxConfig.counterAlways, () -> {
+			RlxConfig.counterAlways = !RlxConfig.counterAlways;
+			RlxConfig.save();
+		});
+		s.action(Lang.t("Choose items ..."), () -> s.minecraft.setScreen(new ItemPickerScreen(s, ItemPickerScreen.Mode.COUNT)));
+		s.note(Lang.t("Shows how many of these items you carry, left of your inventory."));
+		return s;
+	}
+
 	public static ModuleSettingsScreen forDropItem(Screen parent, net.minecraft.world.item.Item item) {
 		String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString();
 		ModuleSettingsScreen s = new ModuleSettingsScreen(parent, new net.minecraft.world.item.ItemStack(item).getHoverName().getString());

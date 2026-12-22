@@ -37,6 +37,10 @@ public final class RlxHud {
 			drawCrosshair(graphics, client);
 		}
 
+		if (client.screen == null) {
+			ItemCounter.drawHud(graphics, client);
+		}
+
 		// Im HUD-Editor zeichnet der Editor die Elemente selbst.
 		if (!RlxConfig.masterHud || client.screen instanceof HudEditorScreen) {
 			return;
